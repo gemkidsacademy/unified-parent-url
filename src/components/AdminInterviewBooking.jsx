@@ -522,6 +522,7 @@ function AdminInterviewBooking({ onLogout }) {
 
       const data = await response.json();
       setTeachers(data.teachers || []);
+      console.log("Event teachers:", data.teachers);
       loadTeacherAvailability();
     };
 
@@ -578,10 +579,12 @@ function AdminInterviewBooking({ onLogout }) {
     setIsSaved(false);
   };
 
-  const updateTeacher = (teacherName, field, value) => {
+  const updateTeacher = (teacherId, field, value) => {
     setTeachers((currentTeachers) =>
       currentTeachers.map((teacher) =>
-        teacher.name === teacherName ? { ...teacher, [field]: value } : teacher
+        Number(teacher.id) === Number(teacherId)
+          ? { ...teacher, [field]: value }
+          : teacher
       )
     );
   };
@@ -2012,11 +2015,7 @@ const eventTeacherAllocations = teacherAllocations.filter(
                       type="checkbox"
                       checked={!teacher.isAvailable}
                       onChange={(event) =>
-                        updateTeacher(
-                          teacher.name,
-                          "isAvailable",
-                          !event.target.checked
-                        )
+                        updateTeacher(teacher.id, "isAvailable", !event.target.checked)
                       }
                     />
                     <span>Teacher is unavailable</span>
@@ -2037,7 +2036,7 @@ const eventTeacherAllocations = teacherAllocations.filter(
                         type={type}
                         min={type === "number" ? (field === "gap" ? "0" : "1") : undefined}
                         value={teacher[field]}
-                        onChange={(event) => updateTeacher(teacher.name, field, event.target.value)}
+                        onChange={(event) => updateTeacher(teacher.id, field, event.target.value)}
                       />
                     </label>
                   ))}
