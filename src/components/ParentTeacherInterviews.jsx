@@ -3,16 +3,62 @@ import { API_BASE_URL } from "../config/api";
 import "./ParentDashboard.css";
 import "./ParentTeacherInterviews.css";
 
-// Picks the first event that hasn't happened yet, falling back to the
-// first event returned when every event is in the past (or none is).
-const findCurrentEvent = (eventsList) => {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+// Interviews happen at the centre, so "today" and "now" must be the
+// centre's local time (sent by the backend as center_time_zone), whatever
+// timezone the parent's device or the server is set to.
+const DEFAULT_TIME_ZONE = "Australia/Sydney";
+
+const isValidTimeZone = (timeZone) => {
+  try {
+    new Intl.DateTimeFormat("en-CA", { timeZone });
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+// Returns { date: "YYYY-MM-DD", time: "HH:MM" } for the current time in timeZone.
+const centerNow = (timeZone) => {
+  const zone =
+    timeZone && isValidTimeZone(timeZone) ? timeZone : DEFAULT_TIME_ZONE;
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone: zone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    })
+      .formatToParts(new Date())
+      .map(({ type, value }) => [type, value])
+  );
+
+  return {
+    date: `${parts.year}-${parts.month}-${parts.day}`,
+    time: `${parts.hour}:${parts.minute}`,
+  };
+};
+
+// True once an interview on eventDate starting at startTime ("HH:MM[:SS]")
+// has begun at the centre. Without a start time only the date is checked.
+const interviewHasStarted = (eventDate, startTime, timeZone) => {
+  if (!eventDate) return false;
+  const now = centerNow(timeZone);
+  if (eventDate < now.date) return true;
+  if (eventDate > now.date || !startTime) return false;
+  return String(startTime).slice(0, 5) <= now.time;
+};
+
+// Picks the first event that hasn't happened yet (centre's local date).
+const findCurrentEvent = (eventsList, timeZone) => {
+  const today = centerNow(timeZone).date;
 
   return (
     eventsList.find((event) => {
       if (!event?.event_date) return false;
-      return new Date(`${event.event_date}T00:00:00`) >= today;
+      return event.event_date >= today;
     }) || null
   );
 };
@@ -56,6 +102,7 @@ function ParentTeacherInterviews({ parentData, onBack, invitationEventId }) {
   const [showChangeConfirmation, setShowChangeConfirmation] = useState(false);
 
   const [events, setEvents] = useState([]);
+  const [centerTimeZone, setCenterTimeZone] = useState(DEFAULT_TIME_ZONE);
   const [resolvedEventId, setResolvedEventId] = useState(null);
   // Not yet read in JSX — wired up for the teacher-allocation/time-slot step.
   // eslint-disable-next-line no-unused-vars
@@ -108,7 +155,7 @@ function ParentTeacherInterviews({ parentData, onBack, invitationEventId }) {
     : invitationEventIdNum
       ? events.find((event) => Number(event.id) === invitationEventIdNum) ||
         null
-      : findCurrentEvent(events);
+      : findCurrentEvent(events, centerTimeZone);
   console.log(
     "PTI EVENT DEBUG - currentEvent:",
     currentEvent
@@ -156,8 +203,12 @@ function ParentTeacherInterviews({ parentData, onBack, invitationEventId }) {
         const loadedEvents = eventsData.events || [];
         console.log("PTI loaded events:", loadedEvents);
 
+        const loadedTimeZone =
+          eventsData.center_time_zone || DEFAULT_TIME_ZONE;
+
         if (isCancelled) return;
         setEvents(loadedEvents);
+        setCenterTimeZone(loadedTimeZone);
 
         let selectedEvent = null;
 
@@ -190,7 +241,7 @@ function ParentTeacherInterviews({ parentData, onBack, invitationEventId }) {
               ) || null;
           } else if (myEventResponse.status === 404) {
             // No invitation found: preserve the existing fallback behavior.
-            selectedEvent = findCurrentEvent(loadedEvents);
+            selectedEvent = findCurrentEvent(loadedEvents, loadedTimeZone);
           } else {
             throw new Error(
               `Unable to resolve student's interview event (${myEventResponse.status})`
@@ -295,7 +346,15 @@ function ParentTeacherInterviews({ parentData, onBack, invitationEventId }) {
   }, [events, currentEvent, slots, existingBookings, booking, centerCode]);
 
   const timeSlots = slots
-  .filter((slot) => slot.is_available === true)
+  .filter(
+    (slot) =>
+      slot.is_available === true &&
+      !interviewHasStarted(
+        currentEvent?.event_date,
+        slot.start_time,
+        centerTimeZone
+      )
+  )
   .map((slot) => ({
     id: `${slot.start_time}-${slot.end_time}`,
     teacherId: slot.teacher_id,
@@ -335,6 +394,21 @@ function ParentTeacherInterviews({ parentData, onBack, invitationEventId }) {
           : "No bookings available",
     ],
   ];
+
+  // Once the booked interview has started (or its day is over at the centre),
+  // the time can no longer be changed.
+  const isBookingLocked =
+    !!booking &&
+    interviewHasStarted(
+      currentEvent?.event_date,
+      booking.startTime,
+      centerTimeZone
+    );
+  const isEventOver = interviewHasStarted(
+    currentEvent?.event_date,
+    null,
+    centerTimeZone
+  );
 
   const getSlot = (slotKey) =>
     timeSlots.find(
@@ -422,6 +496,8 @@ function ParentTeacherInterviews({ parentData, onBack, invitationEventId }) {
       teacherId: data.teacher_id,
       studentId: data.student_id,
       time: selectedSlotDetails.time,
+      startTime: selectedSlotDetails.startTime,
+      endTime: selectedSlotDetails.endTime,
       teacherName: eventDetails.find(
         ([label]) => label === "Teacher"
       )?.[1],
@@ -447,6 +523,7 @@ function ParentTeacherInterviews({ parentData, onBack, invitationEventId }) {
 };
 
   const changeInterviewTime = () => {
+    if (isBookingLocked) return;
     setSelectedSlot(`${booking.startTime}-${booking.endTime}`);
     setIsChangingTime(true);
     setShowChangeConfirmation(false);
@@ -569,12 +646,14 @@ function ParentTeacherInterviews({ parentData, onBack, invitationEventId }) {
           </div>
         </section>
 
-        {currentEvent && timeSlots.length > 0 ? (
+        {currentEvent && (timeSlots.length > 0 || booking) ? (
           <section className="interview-panel">
             <div className="interview-event-heading">
               <div className="interview-event-icon">📅</div>
               <div>
-                <span className="interview-eyebrow">Upcoming interview</span>
+                <span className="interview-eyebrow">
+                  {isEventOver ? "Past interview" : "Upcoming interview"}
+                </span>
                 <h2>{currentEvent?.name || "No upcoming interview event"}</h2>
                 <p>
                   Student: {studentName} · {studentClass}
@@ -591,7 +670,7 @@ function ParentTeacherInterviews({ parentData, onBack, invitationEventId }) {
               ))}
             </dl>
 
-            {!booking || isChangingTime ? (
+            {!booking || (isChangingTime && !isBookingLocked) ? (
               <div className="interview-slots">
                 <h3>Choose an available time</h3>
 
@@ -717,13 +796,20 @@ function ParentTeacherInterviews({ parentData, onBack, invitationEventId }) {
                     </div>
                   </dl>
 
-                  <button
-                    type="button"
-                    className="confirm-interview-button"
-                    onClick={changeInterviewTime}
-                  >
-                    Change Interview Time
-                  </button>
+                  {isBookingLocked ? (
+                    <p className="no-other-slots">
+                      This interview has already taken place, so the time can
+                      no longer be changed.
+                    </p>
+                  ) : (
+                    <button
+                      type="button"
+                      className="confirm-interview-button"
+                      onClick={changeInterviewTime}
+                    >
+                      Change Interview Time
+                    </button>
+                  )}
                 </div>
               </div>
             )}
