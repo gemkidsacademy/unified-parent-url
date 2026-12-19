@@ -3,16 +3,50 @@ import { API_BASE_URL } from "../config/api";
 import "./ParentDashboard.css";
 import "./ParentTeacherInterviews.css";
 
-// Picks the first event that hasn't happened yet, falling back to the
-// first event returned when every event is in the past (or none is).
+// Interviews happen in Sydney, so "today" and "now" must be Sydney time,
+// whatever timezone the parent's device or the server is set to.
+const ACADEMY_TIME_ZONE = "Australia/Sydney";
+
+// Returns { date: "YYYY-MM-DD", time: "HH:MM" } for the current Sydney time.
+const academyNow = () => {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone: ACADEMY_TIME_ZONE,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    })
+      .formatToParts(new Date())
+      .map(({ type, value }) => [type, value])
+  );
+
+  return {
+    date: `${parts.year}-${parts.month}-${parts.day}`,
+    time: `${parts.hour}:${parts.minute}`,
+  };
+};
+
+// True once an interview on eventDate starting at startTime ("HH:MM[:SS]")
+// has begun in Sydney. Without a start time only the date is checked.
+const interviewHasStarted = (eventDate, startTime) => {
+  if (!eventDate) return false;
+  const now = academyNow();
+  if (eventDate < now.date) return true;
+  if (eventDate > now.date || !startTime) return false;
+  return String(startTime).slice(0, 5) <= now.time;
+};
+
+// Picks the first event that hasn't happened yet (Sydney date).
 const findCurrentEvent = (eventsList) => {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const today = academyNow().date;
 
   return (
     eventsList.find((event) => {
       if (!event?.event_date) return false;
-      return new Date(`${event.event_date}T00:00:00`) >= today;
+      return event.event_date >= today;
     }) || null
   );
 };
@@ -295,7 +329,11 @@ function ParentTeacherInterviews({ parentData, onBack, invitationEventId }) {
   }, [events, currentEvent, slots, existingBookings, booking, centerCode]);
 
   const timeSlots = slots
-  .filter((slot) => slot.is_available === true)
+  .filter(
+    (slot) =>
+      slot.is_available === true &&
+      !interviewHasStarted(currentEvent?.event_date, slot.start_time)
+  )
   .map((slot) => ({
     id: `${slot.start_time}-${slot.end_time}`,
     teacherId: slot.teacher_id,
@@ -335,6 +373,12 @@ function ParentTeacherInterviews({ parentData, onBack, invitationEventId }) {
           : "No bookings available",
     ],
   ];
+
+  // Once the booked interview has started (or its day is over in Sydney),
+  // the time can no longer be changed.
+  const isBookingLocked =
+    !!booking && interviewHasStarted(currentEvent?.event_date, booking.startTime);
+  const isEventOver = interviewHasStarted(currentEvent?.event_date, null);
 
   const getSlot = (slotKey) =>
     timeSlots.find(
@@ -422,6 +466,8 @@ function ParentTeacherInterviews({ parentData, onBack, invitationEventId }) {
       teacherId: data.teacher_id,
       studentId: data.student_id,
       time: selectedSlotDetails.time,
+      startTime: selectedSlotDetails.startTime,
+      endTime: selectedSlotDetails.endTime,
       teacherName: eventDetails.find(
         ([label]) => label === "Teacher"
       )?.[1],
@@ -447,6 +493,7 @@ function ParentTeacherInterviews({ parentData, onBack, invitationEventId }) {
 };
 
   const changeInterviewTime = () => {
+    if (isBookingLocked) return;
     setSelectedSlot(`${booking.startTime}-${booking.endTime}`);
     setIsChangingTime(true);
     setShowChangeConfirmation(false);
@@ -569,12 +616,14 @@ function ParentTeacherInterviews({ parentData, onBack, invitationEventId }) {
           </div>
         </section>
 
-        {currentEvent && timeSlots.length > 0 ? (
+        {currentEvent && (timeSlots.length > 0 || booking) ? (
           <section className="interview-panel">
             <div className="interview-event-heading">
               <div className="interview-event-icon">📅</div>
               <div>
-                <span className="interview-eyebrow">Upcoming interview</span>
+                <span className="interview-eyebrow">
+                  {isEventOver ? "Past interview" : "Upcoming interview"}
+                </span>
                 <h2>{currentEvent?.name || "No upcoming interview event"}</h2>
                 <p>
                   Student: {studentName} · {studentClass}
@@ -591,7 +640,7 @@ function ParentTeacherInterviews({ parentData, onBack, invitationEventId }) {
               ))}
             </dl>
 
-            {!booking || isChangingTime ? (
+            {!booking || (isChangingTime && !isBookingLocked) ? (
               <div className="interview-slots">
                 <h3>Choose an available time</h3>
 
@@ -717,13 +766,20 @@ function ParentTeacherInterviews({ parentData, onBack, invitationEventId }) {
                     </div>
                   </dl>
 
-                  <button
-                    type="button"
-                    className="confirm-interview-button"
-                    onClick={changeInterviewTime}
-                  >
-                    Change Interview Time
-                  </button>
+                  {isBookingLocked ? (
+                    <p className="no-other-slots">
+                      This interview has already taken place, so the time can
+                      no longer be changed.
+                    </p>
+                  ) : (
+                    <button
+                      type="button"
+                      className="confirm-interview-button"
+                      onClick={changeInterviewTime}
+                    >
+                      Change Interview Time
+                    </button>
+                  )}
                 </div>
               </div>
             )}
