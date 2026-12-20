@@ -1,0 +1,120 @@
+// Helpers for the Social media tab. Kept free of React so they can be
+// tested with `npm test`. Limits match the backend (social_media.py).
+
+export const BRANDS = ["Gem Kids Academy", "RoboThink"];
+
+export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"];
+export const VIDEO_TYPES = ["video/mp4", "video/quicktime", "video/webm"];
+export const MAX_PHOTO_BYTES = 25 * 1024 * 1024;
+export const MAX_VIDEO_BYTES = 500 * 1024 * 1024;
+export const MAX_NOTE_LENGTH = 1000;
+export const ACCEPT = [...PHOTO_TYPES, ...VIDEO_TYPES].join(",");
+
+const EXTENSION_TYPES = {
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  heic: "image/heic",
+  heif: "image/heif",
+  mp4: "video/mp4",
+  mov: "video/quicktime",
+  webm: "video/webm",
+};
+
+// Some phones send HEIC or MOV files with an empty type; fall back to the
+// file name.
+export function contentTypeOf(file) {
+  const type = (file?.type || "").toLowerCase();
+  if (type) return type;
+  const ext = (file?.name || "").split(".").pop().toLowerCase();
+  return EXTENSION_TYPES[ext] || "";
+}
+
+export function formatBytes(bytes) {
+  if (!bytes) return "0 MB";
+  const mb = bytes / (1024 * 1024);
+  return mb >= 1 ? `${mb.toFixed(mb >= 10 ? 0 : 1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
+// Returns a problem for this file, or "" if it can be uploaded.
+export function fileProblem(file) {
+  const type = contentTypeOf(file);
+  if (PHOTO_TYPES.includes(type)) {
+    return file.size > MAX_PHOTO_BYTES ? `${file.name}: photos can be up to 25 MB.` : "";
+  }
+  if (VIDEO_TYPES.includes(type)) {
+    return file.size > MAX_VIDEO_BYTES ? `${file.name}: videos can be up to 500 MB.` : "";
+  }
+  return `${file.name}: use JPG, PNG, WEBP or HEIC photos, or MP4, MOV or WEBM videos.`;
+}
+
+export function validateUploadForm({ brand, files, note, showsChildren, consent }) {
+  const problems = [];
+  if (!BRANDS.includes(brand)) problems.push("Choose Gem Kids Academy or RoboThink.");
+  if (!files || files.length === 0) problems.push("Choose at least one photo or video.");
+  for (const file of files || []) {
+    const problem = fileProblem(file);
+    if (problem) problems.push(problem);
+  }
+  if ((note || "").length > MAX_NOTE_LENGTH) problems.push("Keep the note under 1,000 characters.");
+  if (showsChildren && !consent) {
+    problems.push("Tick the consent box, or untick 'shows children'. Children without consent can't be posted.");
+  }
+  return problems;
+}
+
+export function startUploadBody(file, { brand, note, showsChildren, consent, centerCode }) {
+  const body = {
+    brand,
+    content_type: contentTypeOf(file),
+    size_bytes: file.size,
+    filename: file.name,
+    note: note || "",
+    shows_children: Boolean(showsChildren),
+    consent_confirmed: Boolean(showsChildren && consent),
+  };
+  if (centerCode) body.center_code = centerCode;
+  return body;
+}
+
+export const UPLOAD_STATUS = {
+  received: "Ready",
+  held: "Held: no consent",
+  used: "Posted",
+};
+
+export const POST_STATUS = {
+  draft: "Waiting for centre check",
+  changes_requested: "Changes asked",
+  centre_confirmed: "Centre checked, waiting for head office",
+  approved: "Approved",
+  scheduled: "Scheduled",
+  skipped: "Skipped",
+};
+
+// What each kind of login may do with a post in a given status.
+export function postActions(status, isHeadOffice) {
+  const open = !["scheduled", "skipped"].includes(status);
+  const actions = [];
+  if (open && ["draft", "changes_requested"].includes(status)) actions.push("confirm");
+  if (open) actions.push("request_changes");
+  if (isHeadOffice) {
+    if (open && status !== "approved") actions.push("approve");
+    if (status === "approved") actions.push("mark_scheduled");
+    if (open) actions.push("skip");
+  }
+  return actions;
+}
+
+export function formatLocal(value) {
+  // "2027-01-21T18:30" -> "Thu 21 Jan, 6:30 pm" without time zone shifts.
+  const match = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/.exec(value || "");
+  if (!match) return value || "";
+  const [, y, m, d, hh, mm] = match.map(Number);
+  const day = new Date(Date.UTC(y, m - 1, d));
+  const weekday = day.toLocaleDateString("en-AU", { weekday: "short", timeZone: "UTC" });
+  const month = day.toLocaleDateString("en-AU", { month: "short", timeZone: "UTC" });
+  const hour = hh % 12 === 0 ? 12 : hh % 12;
+  return `${weekday} ${d} ${month}, ${hour}:${String(mm).padStart(2, "0")} ${hh < 12 ? "am" : "pm"}`;
+}

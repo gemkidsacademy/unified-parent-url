@@ -29,6 +29,7 @@ import QuizSetup_naplan_language_conventions from "./exams/QuizSetup_naplan_lang
 import QuizSetup_naplan_reading from "./exams/QuizSetup_naplan_reading";
 import QuizSetup_naplan_writing from "./exams/QuizSetup_naplan_writing";
 import StudentWinForm from "./StudentWins/StudentWinForm";
+import SocialMediaTab from "./SocialMedia/SocialMediaTab";
 const parseTime = (time) => {
   if (!time || typeof time !== "string") return null;
 
@@ -1348,6 +1349,7 @@ const eventTeacherAllocations = teacherAllocations.filter(
               ["gamifiedQuiz", "Gamified Quiz"],
               ["chatbot", "Chatbot"],
               ["studentWin", "Share a Student Win"],
+              ["socialMedia", "Social Media"],
               
               
             ]
@@ -1366,6 +1368,8 @@ const eventTeacherAllocations = teacherAllocations.filter(
 
       <main className="admin-interview-main">
         {activeTab === "studentWin" && <StudentWinForm admin={interviewAdmin} />}
+
+        {activeTab === "socialMedia" && interviewAdmin.role !== "TEACHER" && <SocialMediaTab />}
 
         {activeTab === "unified" && (
           <div className="admin-overview-grid">
