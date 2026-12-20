@@ -317,7 +317,7 @@ function SocialMediaTab() {
 
       <section className="social-card">
         <h3>Posts</h3>
-        {posts.length === 0 && <p>No posts drafted yet. They appear here on Thursday.</p>}
+        {posts.length === 0 && <p>No posts drafted yet. Claude drafts them on Sunday from the photos and videos uploaded by Saturday 8 pm.</p>}
         <div className="social-posts">
           {posts.map((post) => (
             <article key={post.id} className={`social-post social-status-${post.status}`}>
