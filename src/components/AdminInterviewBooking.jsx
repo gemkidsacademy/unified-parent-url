@@ -28,6 +28,7 @@ import QuizSetup_naplan from "./exams/QuizSetup_naplan";
 import QuizSetup_naplan_language_conventions from "./exams/QuizSetup_naplan_language_conventions";
 import QuizSetup_naplan_reading from "./exams/QuizSetup_naplan_reading";
 import QuizSetup_naplan_writing from "./exams/QuizSetup_naplan_writing";
+import StudentWinForm from "./StudentWins/StudentWinForm";
 const parseTime = (time) => {
   if (!time || typeof time !== "string") return null;
 
@@ -1338,7 +1339,7 @@ const eventTeacherAllocations = teacherAllocations.filter(
               ["parentTeacherInterview", "Parent Teacher Interview"],
               ["homeworkPortal", "Homework Booking"],
               ["gamifiedQuiz", "Gamified Quiz"],
-              
+              ["studentWin", "Share a Student Win"],
             ]
           : [
               ["unified", "Notifications"],
@@ -1346,6 +1347,7 @@ const eventTeacherAllocations = teacherAllocations.filter(
               ["homeworkPortal", "Homework Booking"],
               ["gamifiedQuiz", "Gamified Quiz"],
               ["chatbot", "Chatbot"],
+              ["studentWin", "Share a Student Win"],
               
               
             ]
@@ -1363,6 +1365,8 @@ const eventTeacherAllocations = teacherAllocations.filter(
       </nav>
 
       <main className="admin-interview-main">
+        {activeTab === "studentWin" && <StudentWinForm admin={interviewAdmin} />}
+
         {activeTab === "unified" && (
           <div className="admin-overview-grid">
             <article
