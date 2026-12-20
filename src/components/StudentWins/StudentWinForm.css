@@ -1,0 +1,111 @@
+.student-win-card {
+  max-width: 860px;
+  margin: 0 auto;
+  background: #ffffff;
+  border: 1px solid #e4e7ec;
+  border-radius: 14px;
+  padding: 28px;
+  box-shadow: 0 4px 16px rgba(16, 24, 40, 0.06);
+  box-sizing: border-box;
+}
+
+.student-win-header h2,
+.student-win-done h2 {
+  margin: 0 0 8px;
+  color: #172033;
+}
+
+.student-win-header p,
+.student-win-done p {
+  margin: 0 0 12px;
+  color: #475467;
+  line-height: 1.6;
+}
+
+.student-win-rules {
+  margin: 0 0 20px;
+  padding-left: 20px;
+  color: #5a20b7;
+  font-size: 14px;
+}
+
+.student-win-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+/* Other pages' global label/input rules load in this app too; keep ours fixed. */
+.student-win-form label {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #344054;
+}
+
+.student-win-form input[type="text"],
+.student-win-form input[type="email"],
+.student-win-form select,
+.student-win-form input[type="file"] {
+  width: 100%;
+  margin: 0;
+  box-sizing: border-box;
+  background: #ffffff;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 400;
+}
+
+.student-win-form input[type="file"] {
+  padding: 8px 12px;
+  border: 1px dashed #d0d5dd;
+  border-radius: 8px;
+}
+
+.student-win-wide {
+  grid-column: 1 / -1;
+}
+
+.student-win-form .student-win-consent {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+  font-weight: 500;
+}
+
+.student-win-form .student-win-consent input {
+  width: auto;
+  min-height: 0;
+  margin: 3px 0 0;
+  padding: 0;
+  flex: none;
+}
+
+.student-win-error {
+  margin: 0;
+  padding: 10px 14px 10px 30px;
+  border-radius: 8px;
+  background: #fef3f2;
+  color: #b42318;
+  font-size: 14px;
+}
+
+p.student-win-error {
+  padding-left: 14px;
+}
+
+@media (max-width: 640px) {
+  .student-win-card {
+    padding: 20px;
+  }
+
+  .student-win-form {
+    grid-template-columns: 1fr;
+  }
+}
