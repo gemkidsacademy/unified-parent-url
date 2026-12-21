@@ -109,6 +109,12 @@ export function postActions(status, isHeadOffice, needsHeadOffice = false) {
   return actions;
 }
 
+// Approve stays greyed out until Claude has reworked a post that someone
+// asked to change (Gem, 21 Dec 2026).
+export function waitingForRework(status) {
+  return status === "changes_requested";
+}
+
 export function formatLocal(value) {
   // "2027-01-21T18:30" -> "Thu 21 Jan, 6:30 pm" without time zone shifts.
   const match = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/.exec(value || "");

@@ -11,6 +11,7 @@ import {
   formatBytes,
   formatLocal,
   postActions,
+  waitingForRework,
   startUploadBody,
   validateUploadForm,
 } from "./socialMedia";
@@ -98,6 +99,7 @@ function SocialMediaTab() {
   const [uploads, setUploads] = useState([]);
   const [posts, setPosts] = useState([]);
   const [loadError, setLoadError] = useState("");
+  const [postNotice, setPostNotice] = useState("");
 
   const [brand, setBrand] = useState(BRANDS[0]);
   const [files, setFiles] = useState([]);
@@ -228,10 +230,15 @@ function SocialMediaTab() {
     setLoadError("");
     try {
       const isCentreAction = action === "confirm" || action === "request_changes";
-      await api(`/social/posts/${post.id}/${isCentreAction ? "review" : "decide"}`, {
+      const result = await api(`/social/posts/${post.id}/${isCentreAction ? "review" : "decide"}`, {
         method: "POST",
         body: JSON.stringify({ action, comment, confirmed: Boolean(confirmedNames[post.id]) }),
       });
+      setPostNotice(
+        result && result.rescheduled_from
+          ? `Its time (${formatLocal(result.rescheduled_from)}) had passed, so it now goes out ${formatLocal(result.scheduled_local)}.`
+          : ""
+      );
       setComments((current) => ({ ...current, [post.id]: "" }));
       load();
     } catch (error) {
@@ -336,6 +343,11 @@ function SocialMediaTab() {
           {formatLocal(post.scheduled_local)}
         </p>
         <p className="social-badge">{POST_STATUS[post.status] || post.status}</p>
+        {waitingForRework(post.status) && (
+          <p className="social-comment">
+            Changes asked for. Claude reworks it the next morning, then it comes back here to approve.
+          </p>
+        )}
         {post.needs_head_office && <p className="social-comment">Mentions prices, offers or results: head office approves this one.</p>}
         <p className="social-caption">{post.caption}</p>
         {post.centre_comment && <p className="social-comment">Centre: {post.centre_comment}</p>}
@@ -392,7 +404,13 @@ function SocialMediaTab() {
                   disabled={
                     busyPost === post.id ||
                     (action === "approve" &&
-                      !approvalState(post.checks, confirmedNames[post.id]).canApprove)
+                      (waitingForRework(post.status) ||
+                        !approvalState(post.checks, confirmedNames[post.id]).canApprove))
+                  }
+                  title={
+                    action === "approve" && waitingForRework(post.status)
+                      ? "Waiting for Claude to rework this post"
+                      : undefined
                   }
                   onClick={() => actOnPost(post, action)}
                 >
@@ -470,6 +488,7 @@ function SocialMediaTab() {
             {loadError}
           </p>
         )}
+        {postNotice && <p className="social-ok">{postNotice}</p>}
       </header>
 
       {isHeadOffice && meta && (

@@ -11,6 +11,7 @@ import {
   postActions,
   formatLocal,
   MAX_VIDEO_BYTES,
+  waitingForRework,
 } from "./socialMedia.js";
 
 const photo = { name: "comp.jpg", type: "image/jpeg", size: 2_000_000 };
@@ -84,4 +85,10 @@ test("published posts are locked; failed ones can be approved again", () => {
   assert.deepEqual(postActions("published", true), []);
   assert.deepEqual(postActions("publishing", true), []);
   assert.ok(postActions("publish_failed", true).includes("approve"));
+});
+
+test("approve waits while changes are asked for", () => {
+  assert.equal(waitingForRework("changes_requested"), true);
+  assert.equal(waitingForRework("draft"), false);
+  assert.equal(waitingForRework("approved"), false);
 });
