@@ -51,26 +51,44 @@ function putFile(url, file, contentType, onProgress) {
   });
 }
 
-function MediaThumb({ upload }) {
+function MediaThumb({ upload, onOpen }) {
   if (!upload) return <div className="social-thumb social-thumb-empty">Pick the centre above to see its uploads</div>;
   if (!upload.view_url) return <div className="social-thumb social-thumb-empty">No preview</div>;
   return upload.kind === "video" ? (
     <video className="social-thumb" src={upload.view_url} controls preload="metadata" />
   ) : (
-    <a href={upload.view_url} target="_blank" rel="noopener noreferrer" title="Open full size">
+    <button type="button" className="social-zoom" title="Open full size" onClick={() => onOpen(upload.view_url, upload.note || upload.filename || "Upload")}>
       <img className="social-thumb" src={upload.view_url} alt={upload.note || upload.filename || "Upload"} />
-    </a>
+    </button>
   );
 }
 
-function FinishedAsset({ post }) {
+function FinishedAsset({ post, onOpen }) {
   if (!post.asset_url) return null;
   return (post.asset_content_type || "").startsWith("video/") ? (
     <video className="social-thumb social-finished" src={post.asset_url} controls preload="metadata" />
   ) : (
-    <a href={post.asset_url} target="_blank" rel="noopener noreferrer" title="Open full size">
+    <button type="button" className="social-zoom" title="Open full size" onClick={() => onOpen(post.asset_url, "Finished post")}>
       <img className="social-thumb social-finished" src={post.asset_url} alt="Finished post" />
-    </a>
+    </button>
+  );
+}
+
+function ImagePopup({ image, onClose }) {
+  useEffect(() => {
+    if (!image) return undefined;
+    const onKey = (event) => event.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [image, onClose]);
+  if (!image) return null;
+  return (
+    <div className="social-popup" role="dialog" aria-modal="true" aria-label={image.alt} onClick={onClose}>
+      <button type="button" className="social-popup-close" aria-label="Close" onClick={onClose}>
+        ×
+      </button>
+      <img src={image.url} alt={image.alt} onClick={(event) => event.stopPropagation()} />
+    </div>
   );
 }
 
@@ -96,6 +114,9 @@ function SocialMediaTab() {
   const [meta, setMeta] = useState(null);
   const [confirmedNames, setConfirmedNames] = useState({});
   const [assetProgress, setAssetProgress] = useState({});
+  const [popup, setPopup] = useState(null);
+  const openPopup = useCallback((url, alt) => setPopup({ url, alt }), []);
+  const closePopup = useCallback(() => setPopup(null), []);
 
   const isHeadOffice = Boolean(summary?.head_office);
   const centreQuery = isHeadOffice && centre ? `?center_code=${encodeURIComponent(centre)}` : "";
@@ -395,14 +416,14 @@ function SocialMediaTab() {
                 {post.asset_url ? (
                   <>
                     <p className="social-media-label">What will be published</p>
-                    <FinishedAsset post={post} />
+                    <FinishedAsset post={post} onOpen={openPopup} />
                   </>
                 ) : (
                   <p className="social-media-label">Finished image not attached yet</p>
                 )}
                 {post.upload_ids.length > 0 && <p className="social-media-label">From the centre's uploads</p>}
                 {post.upload_ids.map((id) => (
-                  <MediaThumb key={id} upload={uploadsById[id]} />
+                  <MediaThumb key={id} upload={uploadsById[id]} onOpen={openPopup} />
                 ))}
               </div>
               <div className="social-post-body">
@@ -491,7 +512,7 @@ function SocialMediaTab() {
           <div className="social-grid">
             {uploads.map((upload) => (
               <figure key={upload.id} className={`social-upload-item social-upload-${upload.status}`}>
-                <MediaThumb upload={upload} />
+                <MediaThumb upload={upload} onOpen={openPopup} />
                 <figcaption>
                   <span className="social-badge">{UPLOAD_STATUS[upload.status] || upload.status}</span>
                   <span>
@@ -509,6 +530,7 @@ function SocialMediaTab() {
           </div>
         </section>
       )}
+      <ImagePopup image={popup} onClose={closePopup} />
     </section>
   );
 }
