@@ -6,6 +6,8 @@ import {
   fileProblem,
   validateUploadForm,
   startUploadBody,
+  approvalState,
+  errorText,
   postActions,
   formatLocal,
   MAX_VIDEO_BYTES,
@@ -56,4 +58,22 @@ test("centres can't approve; head office can", () => {
 test("shows post times as the centre's local time", () => {
   assert.equal(formatLocal("2027-01-21T18:30"), "Thu 21 Jan, 6:30 pm");
   assert.equal(formatLocal("2027-01-22T00:05"), "Fri 22 Jan, 12:05 am");
+});
+
+test("approval waits for blocking checks and child-name confirmation", () => {
+  const asset = { rule: "finished_asset", level: "block", message: "Attach" };
+  const name = { rule: "child_names", level: "confirm", message: "Ava" };
+  assert.equal(approvalState([], false).canApprove, true);
+  assert.equal(approvalState(undefined, false).canApprove, true);
+  assert.equal(approvalState([asset], true).canApprove, false);
+  assert.equal(approvalState([name], false).canApprove, false);
+  assert.equal(approvalState([name], true).canApprove, true);
+  assert.equal(approvalState([asset, name], true).blocking.length, 1);
+});
+
+test("reads every backend error shape", () => {
+  assert.equal(errorText("Nope"), "Nope");
+  assert.equal(errorText({ message: "Over the link limit", checks: [] }), "Over the link limit");
+  assert.equal(errorText({ errors: { a: "One.", b: "Two." } }), "One. Two.");
+  assert.match(errorText(null), /Something went wrong/);
 });

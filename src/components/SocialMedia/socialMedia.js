@@ -118,3 +118,24 @@ export function formatLocal(value) {
   const hour = hh % 12 === 0 ? 12 : hh % 12;
   return `${weekday} ${d} ${month}, ${hour}:${String(mm).padStart(2, "0")} ${hh < 12 ? "am" : "pm"}`;
 }
+
+// Head office: what stops approval. "block" checks must be fixed first;
+// "confirm" checks (a caption that may name a child) need a tick.
+export function approvalState(checks, confirmed) {
+  const list = checks || [];
+  const blocking = list.filter((c) => c.level === "block");
+  const toConfirm = list.filter((c) => c.level === "confirm");
+  return {
+    blocking,
+    toConfirm,
+    canApprove: blocking.length === 0 && (toConfirm.length === 0 || Boolean(confirmed)),
+  };
+}
+
+// The backend sends {detail: "text"}, {detail: {errors}} or {detail: {message}}.
+export function errorText(detail) {
+  if (typeof detail === "string") return detail;
+  if (detail?.message) return detail.message;
+  if (detail?.errors) return Object.values(detail.errors).join(" ");
+  return "Something went wrong. Please try again.";
+}
