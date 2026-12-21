@@ -83,6 +83,7 @@ function SocialMediaTab() {
   const [message, setMessage] = useState("");
   const [comments, setComments] = useState({});
   const [busyPost, setBusyPost] = useState(null);
+  const [meta, setMeta] = useState(null);
 
   const isHeadOffice = Boolean(summary?.head_office);
   const centreQuery = isHeadOffice && centre ? `?center_code=${encodeURIComponent(centre)}` : "";
@@ -91,6 +92,11 @@ function SocialMediaTab() {
     try {
       const sum = await api(`/social/summary${centreQuery}`);
       setSummary(sum);
+      if (sum.head_office) {
+        api("/social/meta/status")
+          .then(setMeta)
+          .catch((error) => setMeta({ connected: false, problem: error.message }));
+      }
       if (!sum.head_office || centreQuery) {
         const [u, p] = await Promise.all([
           api(`/social/uploads${centreQuery}`),
@@ -245,6 +251,32 @@ function SocialMediaTab() {
           </p>
         )}
       </header>
+
+      {isHeadOffice && meta && (
+        <section className="social-card">
+          <h3>Meta connection</h3>
+          {meta.connected ? (
+            <>
+              <p className="social-ok">
+                Connected as {meta.system_user}. It can reach {meta.pages.length} Page
+                {meta.pages.length === 1 ? "" : "s"}.
+              </p>
+              {meta.missing_permissions?.length > 0 && (
+                <p className="social-error">Missing permissions: {meta.missing_permissions.join(", ")}</p>
+              )}
+              <ul className="social-files">
+                {meta.pages.map((page) => (
+                  <li key={page.id}>
+                    {page.name} · Instagram: {page.instagram ? `@${page.instagram}` : "not linked"}
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <p className="social-error">{meta.problem}</p>
+          )}
+        </section>
+      )}
 
       {canUpload && (
         <form className="social-card social-upload" onSubmit={handleUpload} noValidate>
