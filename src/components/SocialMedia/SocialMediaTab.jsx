@@ -275,6 +275,167 @@ function SocialMediaTab() {
     skip: "Skip",
   };
 
+  const weekPosts = posts.filter((p) => !p.reserve);
+  const sparePosts = posts.filter((p) => p.reserve);
+  const thisWeekFor = (spare) =>
+    weekPosts.filter(
+      (p) =>
+        p.center_code === spare.center_code &&
+        p.brand === spare.brand &&
+        !["scheduled", "publishing", "published", "skipped"].includes(p.status)
+    );
+
+  const planPost = async (post, reserve) => {
+    if (busyPost) return;
+    setBusyPost(post.id);
+    setLoadError("");
+    try {
+      await api(`/social/posts/${post.id}/plan`, { method: "POST", body: JSON.stringify({ reserve }) });
+      load();
+    } catch (error) {
+      setLoadError(error.message);
+    } finally {
+      setBusyPost(null);
+    }
+  };
+
+  const swapPost = async (spare, otherId) => {
+    if (busyPost) return;
+    setBusyPost(spare.id);
+    setLoadError("");
+    try {
+      await api(`/social/posts/${spare.id}/swap`, { method: "POST", body: JSON.stringify({ with: otherId }) });
+      load();
+    } catch (error) {
+      setLoadError(error.message);
+    } finally {
+      setBusyPost(null);
+    }
+  };
+
+  const renderPost = (post) => (
+    <article key={post.id} className={`social-post social-status-${post.status}`}>
+      <div className="social-post-media">
+        {post.asset_url ? (
+          <>
+            <p className="social-media-label">What will be published</p>
+            <FinishedAsset post={post} onOpen={openPopup} />
+          </>
+        ) : (
+          <p className="social-media-label">Finished image not attached yet</p>
+        )}
+        {post.upload_ids.length > 0 && <p className="social-media-label">From the centre's uploads</p>}
+        {post.upload_ids.map((id) => (
+          <MediaThumb key={id} upload={uploadsById[id]} onOpen={openPopup} />
+        ))}
+      </div>
+      <div className="social-post-body">
+        <p className="social-post-meta">
+          {isHeadOffice && !centre && `${centreNames[post.center_code] || post.center_code} · `}
+          {post.brand} · {post.format} · {post.platforms.join(" + ")} ·{" "}
+          {formatLocal(post.scheduled_local)}
+        </p>
+        <p className="social-badge">{POST_STATUS[post.status] || post.status}</p>
+        {post.needs_head_office && <p className="social-comment">Mentions prices, offers or results: head office approves this one.</p>}
+        <p className="social-caption">{post.caption}</p>
+        {post.centre_comment && <p className="social-comment">Centre: {post.centre_comment}</p>}
+        {post.head_office_comment && <p className="social-comment">Head office: {post.head_office_comment}</p>}
+        {post.publish_error && <p className="social-comment social-check-block">Meta: {post.publish_error}</p>}
+        {post.checks && post.checks.length > 0 && (
+          <ul className="social-checks">
+            {post.checks.map((check) => (
+              <li key={check.rule} className={`social-check-${check.level}`}>
+                {check.message}
+              </li>
+            ))}
+          </ul>
+        )}
+        {approvalState(post.checks).toConfirm.length > 0 && post.status !== "approved" && (
+          <label className="social-checkbox">
+            <input
+              type="checkbox"
+              checked={Boolean(confirmedNames[post.id])}
+              onChange={(event) => setConfirmedNames((c) => ({ ...c, [post.id]: event.target.checked }))}
+            />
+            I've checked: the caption names no child
+          </label>
+        )}
+        {isHeadOffice && !["scheduled", "publishing", "published", "skipped"].includes(post.status) && (
+          <label className="social-attach">
+            {post.has_asset ? "Replace finished image or video" : "Attach finished image or video"}
+            <input
+              type="file"
+              accept={ACCEPT}
+              disabled={busyPost === post.id}
+              onChange={(event) => {
+                attachAsset(post, event.target.files?.[0]);
+                event.target.value = "";
+              }}
+            />
+            {assetProgress[post.id] !== undefined && <span> {assetProgress[post.id]}%</span>}
+          </label>
+        )}
+        {postActions(post.status, isHeadOffice, post.needs_head_office).length > 0 && (
+          <>
+            <textarea
+              rows={2}
+              value={comments[post.id] || ""}
+              onChange={(event) => setComments((c) => ({ ...c, [post.id]: event.target.value }))}
+              placeholder="Comment (needed when asking for changes)"
+            />
+            <div className="social-actions">
+              {postActions(post.status, isHeadOffice, post.needs_head_office).map((action) => (
+                <button
+                  key={action}
+                  type="button"
+                  className={action === "approve" || action === "confirm" ? "admin-save-button" : "social-secondary"}
+                  disabled={
+                    busyPost === post.id ||
+                    (action === "approve" &&
+                      !approvalState(post.checks, confirmedNames[post.id]).canApprove)
+                  }
+                  onClick={() => actOnPost(post, action)}
+                >
+                  {actionLabels[action]}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+        {!["scheduled", "publishing", "published", "skipped"].includes(post.status) && (
+          <div className="social-actions social-spare-actions">
+            {post.reserve ? (
+              <>
+                {thisWeekFor(post).length > 0 && (
+                  <select
+                    value=""
+                    disabled={busyPost === post.id}
+                    onChange={(event) => event.target.value && swapPost(post, Number(event.target.value))}
+                  >
+                    <option value="">Use this week instead of…</option>
+                    {thisWeekFor(post).map((other) => (
+                      <option key={other.id} value={other.id}>
+                        {formatLocal(other.scheduled_local)}: {other.caption.slice(0, 40)}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                <button type="button" className="social-secondary" disabled={busyPost === post.id} onClick={() => planPost(post, false)}>
+                  Add to this week
+                </button>
+              </>
+            ) : (
+              <button type="button" className="social-secondary" disabled={busyPost === post.id} onClick={() => planPost(post, true)}>
+                Keep for a later week
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    </article>
+  );
+
+
   return (
     <section className="social-page">
       <header className="social-card">
@@ -410,99 +571,18 @@ function SocialMediaTab() {
         <h3>Posts</h3>
         {posts.length === 0 && <p>No posts drafted yet. Claude drafts them on Sunday from the photos and videos uploaded by Saturday 8 pm.</p>}
         <div className="social-posts">
-          {posts.map((post) => (
-            <article key={post.id} className={`social-post social-status-${post.status}`}>
-              <div className="social-post-media">
-                {post.asset_url ? (
-                  <>
-                    <p className="social-media-label">What will be published</p>
-                    <FinishedAsset post={post} onOpen={openPopup} />
-                  </>
-                ) : (
-                  <p className="social-media-label">Finished image not attached yet</p>
-                )}
-                {post.upload_ids.length > 0 && <p className="social-media-label">From the centre's uploads</p>}
-                {post.upload_ids.map((id) => (
-                  <MediaThumb key={id} upload={uploadsById[id]} onOpen={openPopup} />
-                ))}
-              </div>
-              <div className="social-post-body">
-                <p className="social-post-meta">
-                  {isHeadOffice && !centre && `${centreNames[post.center_code] || post.center_code} · `}
-                  {post.brand} · {post.format} · {post.platforms.join(" + ")} ·{" "}
-                  {formatLocal(post.scheduled_local)}
-                </p>
-                <p className="social-badge">{POST_STATUS[post.status] || post.status}</p>
-                {post.needs_head_office && <p className="social-comment">Mentions prices, offers or results: head office approves this one.</p>}
-                <p className="social-caption">{post.caption}</p>
-                {post.centre_comment && <p className="social-comment">Centre: {post.centre_comment}</p>}
-                {post.head_office_comment && <p className="social-comment">Head office: {post.head_office_comment}</p>}
-                {post.publish_error && <p className="social-comment social-check-block">Meta: {post.publish_error}</p>}
-                {post.checks && post.checks.length > 0 && (
-                  <ul className="social-checks">
-                    {post.checks.map((check) => (
-                      <li key={check.rule} className={`social-check-${check.level}`}>
-                        {check.message}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                {approvalState(post.checks).toConfirm.length > 0 && post.status !== "approved" && (
-                  <label className="social-checkbox">
-                    <input
-                      type="checkbox"
-                      checked={Boolean(confirmedNames[post.id])}
-                      onChange={(event) => setConfirmedNames((c) => ({ ...c, [post.id]: event.target.checked }))}
-                    />
-                    I've checked: the caption names no child
-                  </label>
-                )}
-                {isHeadOffice && !["scheduled", "publishing", "published", "skipped"].includes(post.status) && (
-                  <label className="social-attach">
-                    {post.has_asset ? "Replace finished image or video" : "Attach finished image or video"}
-                    <input
-                      type="file"
-                      accept={ACCEPT}
-                      disabled={busyPost === post.id}
-                      onChange={(event) => {
-                        attachAsset(post, event.target.files?.[0]);
-                        event.target.value = "";
-                      }}
-                    />
-                    {assetProgress[post.id] !== undefined && <span> {assetProgress[post.id]}%</span>}
-                  </label>
-                )}
-                {postActions(post.status, isHeadOffice, post.needs_head_office).length > 0 && (
-                  <>
-                    <textarea
-                      rows={2}
-                      value={comments[post.id] || ""}
-                      onChange={(event) => setComments((c) => ({ ...c, [post.id]: event.target.value }))}
-                      placeholder="Comment (needed when asking for changes)"
-                    />
-                    <div className="social-actions">
-                      {postActions(post.status, isHeadOffice, post.needs_head_office).map((action) => (
-                        <button
-                          key={action}
-                          type="button"
-                          className={action === "approve" || action === "confirm" ? "admin-save-button" : "social-secondary"}
-                          disabled={
-                            busyPost === post.id ||
-                            (action === "approve" &&
-                              !approvalState(post.checks, confirmedNames[post.id]).canApprove)
-                          }
-                          onClick={() => actOnPost(post, action)}
-                        >
-                          {actionLabels[action]}
-                        </button>
-                      ))}
-                    </div>
-                  </>
-                )}
-              </div>
-            </article>
-          ))}
+          {weekPosts.map(renderPost)}
         </div>
+        {sparePosts.length > 0 && (
+          <>
+            <h3>Ready for later weeks</h3>
+            <p className="social-media-label">
+              Spare posts Claude drafted from extra uploads. Swap one into this week, or leave it for a later week. Spares
+              never publish until they are moved into a week.
+            </p>
+            <div className="social-posts">{sparePosts.map(renderPost)}</div>
+          </>
+        )}
       </section>
 
       {canUpload && (
