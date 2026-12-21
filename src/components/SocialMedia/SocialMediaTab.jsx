@@ -250,7 +250,7 @@ function SocialMediaTab() {
     confirm: "Local facts are right",
     request_changes: "Ask for changes",
     approve: "Approve",
-    mark_scheduled: "Mark as scheduled",
+    mark_scheduled: "I posted it myself in Meta",
     skip: "Skip",
   };
 
@@ -415,6 +415,7 @@ function SocialMediaTab() {
                 <p className="social-caption">{post.caption}</p>
                 {post.centre_comment && <p className="social-comment">Centre: {post.centre_comment}</p>}
                 {post.head_office_comment && <p className="social-comment">Head office: {post.head_office_comment}</p>}
+                {post.publish_error && <p className="social-comment social-check-block">Meta: {post.publish_error}</p>}
                 {isHeadOffice && post.checks && post.checks.length > 0 && (
                   <ul className="social-checks">
                     {post.checks.map((check) => (
@@ -434,7 +435,7 @@ function SocialMediaTab() {
                     I've checked: the caption names no child
                   </label>
                 )}
-                {isHeadOffice && !["scheduled", "skipped"].includes(post.status) && (
+                {isHeadOffice && !["scheduled", "publishing", "published", "skipped"].includes(post.status) && (
                   <label className="social-attach">
                     {post.has_asset ? "Replace finished image or video" : "Attach finished image or video"}
                     <input

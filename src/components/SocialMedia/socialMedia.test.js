@@ -77,3 +77,9 @@ test("reads every backend error shape", () => {
   assert.equal(errorText({ errors: { a: "One.", b: "Two." } }), "One. Two.");
   assert.match(errorText(null), /Something went wrong/);
 });
+
+test("published posts are locked; failed ones can be approved again", () => {
+  assert.deepEqual(postActions("published", true), []);
+  assert.deepEqual(postActions("publishing", true), []);
+  assert.ok(postActions("publish_failed", true).includes("approve"));
+});

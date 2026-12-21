@@ -88,14 +88,17 @@ export const POST_STATUS = {
   draft: "Waiting for centre check",
   changes_requested: "Changes asked",
   centre_confirmed: "Centre checked, waiting for head office",
-  approved: "Approved",
+  approved: "Approved, will publish at its time",
   scheduled: "Scheduled",
+  publishing: "Publishing now",
+  published: "Published",
+  publish_failed: "Didn't publish, see the error",
   skipped: "Skipped",
 };
 
 // What each kind of login may do with a post in a given status.
 export function postActions(status, isHeadOffice) {
-  const open = !["scheduled", "skipped"].includes(status);
+  const open = !["scheduled", "publishing", "published", "skipped"].includes(status);
   const actions = [];
   if (open && ["draft", "changes_requested"].includes(status)) actions.push("confirm");
   if (open) actions.push("request_changes");
