@@ -3,6 +3,9 @@ import { API_BASE_URL } from "../../config/api";
 import {
   ACCEPT,
   BRANDS,
+  approvalState,
+  contentTypeOf,
+  errorText,
   POST_STATUS,
   UPLOAD_STATUS,
   formatBytes,
@@ -24,14 +27,7 @@ async function api(path, options = {}) {
   });
   const data = await response.json().catch(() => null);
   if (!response.ok) {
-    const detail = data?.detail;
-    const message =
-      typeof detail === "string"
-        ? detail
-        : detail?.errors
-          ? Object.values(detail.errors).join(" ")
-          : "Something went wrong. Please try again.";
-    throw new Error(message);
+    throw new Error(errorText(data?.detail));
   }
   return data;
 }
@@ -64,6 +60,15 @@ function MediaThumb({ upload }) {
   );
 }
 
+function FinishedAsset({ post }) {
+  if (!post.asset_url) return null;
+  return (post.asset_content_type || "").startsWith("video/") ? (
+    <video className="social-thumb social-finished" src={post.asset_url} controls preload="metadata" />
+  ) : (
+    <img className="social-thumb social-finished" src={post.asset_url} alt="Finished post" />
+  );
+}
+
 function SocialMediaTab() {
   const [summary, setSummary] = useState(null);
   const [centre, setCentre] = useState("");
@@ -84,6 +89,8 @@ function SocialMediaTab() {
   const [comments, setComments] = useState({});
   const [busyPost, setBusyPost] = useState(null);
   const [meta, setMeta] = useState(null);
+  const [confirmedNames, setConfirmedNames] = useState({});
+  const [assetProgress, setAssetProgress] = useState({});
 
   const isHeadOffice = Boolean(summary?.head_office);
   const centreQuery = isHeadOffice && centre ? `?center_code=${encodeURIComponent(centre)}` : "";
@@ -197,13 +204,39 @@ function SocialMediaTab() {
       const isCentreAction = action === "confirm" || action === "request_changes";
       await api(`/social/posts/${post.id}/${isCentreAction ? "review" : "decide"}`, {
         method: "POST",
-        body: JSON.stringify({ action, comment }),
+        body: JSON.stringify({ action, comment, confirmed: Boolean(confirmedNames[post.id]) }),
       });
       setComments((current) => ({ ...current, [post.id]: "" }));
       load();
     } catch (error) {
       setLoadError(error.message);
     } finally {
+      setBusyPost(null);
+    }
+  };
+
+  const attachAsset = async (post, file) => {
+    if (!file || busyPost) return;
+    const contentType = contentTypeOf(file);
+    setBusyPost(post.id);
+    setLoadError("");
+    try {
+      const started = await api(`/social/posts/${post.id}/asset/start`, {
+        method: "POST",
+        body: JSON.stringify({ content_type: contentType }),
+      });
+      await putFile(started.upload_url, file, started.content_type, (pct) =>
+        setAssetProgress((current) => ({ ...current, [post.id]: pct }))
+      );
+      await api(`/social/posts/${post.id}/asset/finish`, {
+        method: "POST",
+        body: JSON.stringify({ key: started.key, content_type: started.content_type }),
+      });
+      load();
+    } catch (error) {
+      setLoadError(error.message);
+    } finally {
+      setAssetProgress((current) => ({ ...current, [post.id]: undefined }));
       setBusyPost(null);
     }
   };
@@ -354,7 +387,15 @@ function SocialMediaTab() {
           {posts.map((post) => (
             <article key={post.id} className={`social-post social-status-${post.status}`}>
               <div className="social-post-media">
-                {post.upload_ids.length === 0 && <div className="social-thumb social-thumb-empty">Artwork</div>}
+                {post.asset_url ? (
+                  <>
+                    <p className="social-media-label">What will be published</p>
+                    <FinishedAsset post={post} />
+                  </>
+                ) : (
+                  <p className="social-media-label">Finished image not attached yet</p>
+                )}
+                {post.upload_ids.length > 0 && <p className="social-media-label">From the centre's uploads</p>}
                 {post.upload_ids.map((id) => (
                   <MediaThumb key={id} upload={uploadsById[id]} />
                 ))}
@@ -369,6 +410,40 @@ function SocialMediaTab() {
                 <p className="social-caption">{post.caption}</p>
                 {post.centre_comment && <p className="social-comment">Centre: {post.centre_comment}</p>}
                 {post.head_office_comment && <p className="social-comment">Head office: {post.head_office_comment}</p>}
+                {isHeadOffice && post.checks && post.checks.length > 0 && (
+                  <ul className="social-checks">
+                    {post.checks.map((check) => (
+                      <li key={check.rule} className={`social-check-${check.level}`}>
+                        {check.message}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {isHeadOffice && approvalState(post.checks).toConfirm.length > 0 && post.status !== "approved" && (
+                  <label className="social-checkbox">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(confirmedNames[post.id])}
+                      onChange={(event) => setConfirmedNames((c) => ({ ...c, [post.id]: event.target.checked }))}
+                    />
+                    I've checked: the caption names no child
+                  </label>
+                )}
+                {isHeadOffice && !["scheduled", "skipped"].includes(post.status) && (
+                  <label className="social-attach">
+                    {post.has_asset ? "Replace finished image or video" : "Attach finished image or video"}
+                    <input
+                      type="file"
+                      accept={ACCEPT}
+                      disabled={busyPost === post.id}
+                      onChange={(event) => {
+                        attachAsset(post, event.target.files?.[0]);
+                        event.target.value = "";
+                      }}
+                    />
+                    {assetProgress[post.id] !== undefined && <span> {assetProgress[post.id]}%</span>}
+                  </label>
+                )}
                 {postActions(post.status, isHeadOffice).length > 0 && (
                   <>
                     <textarea
@@ -383,7 +458,12 @@ function SocialMediaTab() {
                           key={action}
                           type="button"
                           className={action === "approve" || action === "confirm" ? "admin-save-button" : "social-secondary"}
-                          disabled={busyPost === post.id}
+                          disabled={
+                            busyPost === post.id ||
+                            (action === "approve" &&
+                              isHeadOffice &&
+                              !approvalState(post.checks, confirmedNames[post.id]).canApprove)
+                          }
                           onClick={() => actOnPost(post, action)}
                         >
                           {actionLabels[action]}

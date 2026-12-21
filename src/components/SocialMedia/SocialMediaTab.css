@@ -212,3 +212,39 @@
     grid-template-columns: 1fr;
   }
 }
+
+.social-media-label {
+  margin: 0 0 4px;
+  font-size: 12px;
+  color: #6b6b80;
+}
+
+.social-finished {
+  outline: 2px solid #4b2a8c;
+}
+
+.social-checks {
+  margin: 8px 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
+
+.social-check-block {
+  color: #b42318;
+}
+
+.social-check-confirm {
+  color: #9a5b00;
+}
+
+.social-checkbox,
+.social-attach {
+  display: block;
+  margin: 6px 0;
+  font-size: 13px;
+}
+
+.social-attach input {
+  display: block;
+  margin-top: 4px;
+}
