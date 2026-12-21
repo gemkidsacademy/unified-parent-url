@@ -48,10 +48,12 @@ test("consent is only sent when children are shown", () => {
   assert.equal(ho.center_code, "BE01");
 });
 
-test("centres can't approve; head office can", () => {
-  assert.deepEqual(postActions("draft", false), ["confirm", "request_changes"]);
-  assert.ok(postActions("centre_confirmed", true).includes("approve"));
+test("centres approve their own posts; offers wait for head office", () => {
+  assert.deepEqual(postActions("draft", false), ["approve", "request_changes", "skip"]);
+  assert.deepEqual(postActions("draft", false, true), ["request_changes", "skip"]);
+  assert.ok(postActions("draft", true, true).includes("approve"));
   assert.deepEqual(postActions("approved", true), ["request_changes", "mark_scheduled", "skip"]);
+  assert.deepEqual(postActions("approved", false), ["request_changes", "skip"]);
   assert.deepEqual(postActions("scheduled", true), []);
 });
 
