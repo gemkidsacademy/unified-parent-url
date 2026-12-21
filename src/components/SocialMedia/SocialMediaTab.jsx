@@ -52,11 +52,14 @@ function putFile(url, file, contentType, onProgress) {
 }
 
 function MediaThumb({ upload }) {
-  if (!upload?.view_url) return <div className="social-thumb social-thumb-empty">No preview</div>;
+  if (!upload) return <div className="social-thumb social-thumb-empty">Pick the centre above to see its uploads</div>;
+  if (!upload.view_url) return <div className="social-thumb social-thumb-empty">No preview</div>;
   return upload.kind === "video" ? (
     <video className="social-thumb" src={upload.view_url} controls preload="metadata" />
   ) : (
-    <img className="social-thumb" src={upload.view_url} alt={upload.note || upload.filename || "Upload"} />
+    <a href={upload.view_url} target="_blank" rel="noopener noreferrer" title="Open full size">
+      <img className="social-thumb" src={upload.view_url} alt={upload.note || upload.filename || "Upload"} />
+    </a>
   );
 }
 
@@ -65,7 +68,9 @@ function FinishedAsset({ post }) {
   return (post.asset_content_type || "").startsWith("video/") ? (
     <video className="social-thumb social-finished" src={post.asset_url} controls preload="metadata" />
   ) : (
-    <img className="social-thumb social-finished" src={post.asset_url} alt="Finished post" />
+    <a href={post.asset_url} target="_blank" rel="noopener noreferrer" title="Open full size">
+      <img className="social-thumb social-finished" src={post.asset_url} alt="Finished post" />
+    </a>
   );
 }
 
