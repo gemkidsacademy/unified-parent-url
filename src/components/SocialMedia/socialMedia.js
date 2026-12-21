@@ -97,16 +97,15 @@ export const POST_STATUS = {
 };
 
 // What each kind of login may do with a post in a given status.
-export function postActions(status, isHeadOffice) {
+export function postActions(status, isHeadOffice, needsHeadOffice = false) {
+  // Centre admins approve their own centre's posts; head office can too.
+  // Posts with prices, offers or results wait for head office.
   const open = !["scheduled", "publishing", "published", "skipped"].includes(status);
   const actions = [];
-  if (open && ["draft", "changes_requested"].includes(status)) actions.push("confirm");
+  if (open && status !== "approved" && (isHeadOffice || !needsHeadOffice)) actions.push("approve");
   if (open) actions.push("request_changes");
-  if (isHeadOffice) {
-    if (open && status !== "approved") actions.push("approve");
-    if (status === "approved") actions.push("mark_scheduled");
-    if (open) actions.push("skip");
-  }
+  if (isHeadOffice && status === "approved") actions.push("mark_scheduled");
+  if (open) actions.push("skip");
   return actions;
 }
 

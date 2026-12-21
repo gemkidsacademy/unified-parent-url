@@ -270,7 +270,7 @@ function SocialMediaTab() {
   const actionLabels = {
     confirm: "Local facts are right",
     request_changes: "Ask for changes",
-    approve: "Approve",
+    approve: "Approve for publishing",
     mark_scheduled: "I posted it myself in Meta",
     skip: "Skip",
   };
@@ -280,9 +280,9 @@ function SocialMediaTab() {
       <header className="social-card">
         <h2>Social media</h2>
         <p>
-          Upload this week's photos and videos for your centre. Claude drafts the posts, you check
-          the local facts, and head office approves them before they go on your Facebook and
-          Instagram.
+          Upload this week's photos and videos for your centre. Claude drafts the posts on Sunday;
+          you check them and approve each one before it goes on your Facebook and Instagram. Posts
+          that mention prices, offers or results are approved by head office.
         </p>
         {isHeadOffice && (
           <label className="social-centre-picker">
@@ -433,11 +433,12 @@ function SocialMediaTab() {
                   {formatLocal(post.scheduled_local)}
                 </p>
                 <p className="social-badge">{POST_STATUS[post.status] || post.status}</p>
+                {post.needs_head_office && <p className="social-comment">Mentions prices, offers or results: head office approves this one.</p>}
                 <p className="social-caption">{post.caption}</p>
                 {post.centre_comment && <p className="social-comment">Centre: {post.centre_comment}</p>}
                 {post.head_office_comment && <p className="social-comment">Head office: {post.head_office_comment}</p>}
                 {post.publish_error && <p className="social-comment social-check-block">Meta: {post.publish_error}</p>}
-                {isHeadOffice && post.checks && post.checks.length > 0 && (
+                {post.checks && post.checks.length > 0 && (
                   <ul className="social-checks">
                     {post.checks.map((check) => (
                       <li key={check.rule} className={`social-check-${check.level}`}>
@@ -446,7 +447,7 @@ function SocialMediaTab() {
                     ))}
                   </ul>
                 )}
-                {isHeadOffice && approvalState(post.checks).toConfirm.length > 0 && post.status !== "approved" && (
+                {approvalState(post.checks).toConfirm.length > 0 && post.status !== "approved" && (
                   <label className="social-checkbox">
                     <input
                       type="checkbox"
@@ -471,7 +472,7 @@ function SocialMediaTab() {
                     {assetProgress[post.id] !== undefined && <span> {assetProgress[post.id]}%</span>}
                   </label>
                 )}
-                {postActions(post.status, isHeadOffice).length > 0 && (
+                {postActions(post.status, isHeadOffice, post.needs_head_office).length > 0 && (
                   <>
                     <textarea
                       rows={2}
@@ -480,7 +481,7 @@ function SocialMediaTab() {
                       placeholder="Comment (needed when asking for changes)"
                     />
                     <div className="social-actions">
-                      {postActions(post.status, isHeadOffice).map((action) => (
+                      {postActions(post.status, isHeadOffice, post.needs_head_office).map((action) => (
                         <button
                           key={action}
                           type="button"
@@ -488,7 +489,6 @@ function SocialMediaTab() {
                           disabled={
                             busyPost === post.id ||
                             (action === "approve" &&
-                              isHeadOffice &&
                               !approvalState(post.checks, confirmedNames[post.id]).canApprove)
                           }
                           onClick={() => actOnPost(post, action)}
