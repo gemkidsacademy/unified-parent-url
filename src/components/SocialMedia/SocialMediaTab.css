@@ -248,3 +248,14 @@
   display: block;
   margin-top: 4px;
 }
+
+.social-post-media a {
+  display: block;
+  cursor: zoom-in;
+}
+
+.social-thumb-empty {
+  text-align: center;
+  padding: 8px;
+  font-size: 12px;
+}
