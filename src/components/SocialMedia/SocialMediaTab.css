@@ -304,3 +304,225 @@
   gap: 6px;
   font-size: 13px;
 }
+
+/* ---- Post card polish (22 Dec 2026). Scoped to the tab, because other
+   pages' global button, label and input styles leak into the admin. ---- */
+
+.social-page .social-post {
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 20px;
+  padding: 18px;
+  align-items: start;
+}
+
+.social-page .social-post-media,
+.social-page .social-post-body {
+  min-width: 0;
+}
+
+.social-page .social-post-media {
+  gap: 6px;
+}
+
+.social-page .social-zoom,
+.social-page .social-zoom:hover {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  box-sizing: border-box;
+  opacity: 1;
+  overflow: hidden;
+}
+
+.social-page .social-thumb {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.social-page .social-finished {
+  outline: none;
+  border: 2px solid #4b2a8c;
+}
+
+.social-source-thumbs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.social-source-thumbs .social-thumb {
+  aspect-ratio: 1 / 1;
+  border-radius: 6px;
+}
+
+.social-source-thumbs .social-thumb-empty {
+  font-size: 10px;
+}
+
+.social-media-hint {
+  margin: 0 !important;
+  font-size: 12px;
+  color: #98a2b3 !important;
+  line-height: 1.4 !important;
+}
+
+.social-page .social-media-label {
+  margin: 4px 0 0;
+}
+
+/* Buttons: one height, one shape */
+.social-page .social-actions,
+.social-page .social-schedule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.social-page .social-actions {
+  margin-top: 10px;
+}
+
+.social-page .social-actions button,
+.social-page .social-schedule button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  min-height: 40px;
+  margin: 0;
+  padding: 0 16px;
+  border-radius: 20px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+
+.social-page .social-secondary {
+  background: #ffffff;
+  border: 1px solid #d0d5dd;
+  color: #344054;
+}
+
+.social-page .social-secondary:hover:not(:disabled) {
+  background: #f9fafb;
+  opacity: 1;
+}
+
+.social-page .social-secondary:disabled {
+  background: #ffffff;
+  color: #98a2b3;
+  border-color: #eaecf0;
+}
+
+.social-page .admin-save-button:disabled {
+  background: #b8a9dc;
+  color: #ffffff;
+}
+
+/* Scheduling row: spare / day picker, under a thin line */
+.social-page .social-schedule {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #f2f4f7;
+}
+
+.social-schedule-divider {
+  width: 1px;
+  height: 24px;
+  background: #e4e7ec;
+  margin: 0 4px;
+}
+
+.social-page .social-pick-day {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #475467;
+  white-space: nowrap;
+}
+
+.social-page .social-pick-day input,
+.social-page .social-schedule select {
+  width: auto;
+  height: 40px;
+  margin: 0;
+  padding: 0 10px;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+  color: #172033;
+  background: #ffffff;
+  box-sizing: border-box;
+}
+
+/* Tick-box sits next to its words */
+.social-page .social-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #344054;
+}
+
+.social-page .social-checkbox input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  flex: none;
+}
+
+/* Attach finished file (head office) */
+.social-page .social-attach {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 10px 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #344054;
+}
+
+.social-page .social-attach input {
+  width: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.social-page .social-post textarea {
+  margin-top: 4px;
+  min-height: 64px;
+  resize: vertical;
+}
+
+@media (max-width: 700px) {
+  .social-page .social-post {
+    grid-template-columns: 1fr;
+  }
+
+  .social-page .social-post-media {
+    max-width: 260px;
+  }
+
+  .social-schedule-divider {
+    display: none;
+  }
+}
