@@ -137,6 +137,17 @@ export function pickedDayNote(result) {
   return `It now goes out ${when}. Another post for this Page also goes out that day (${times}); move it if you want the day to yourselves.`;
 }
 
+// After Skip: what happened to the post's uploads.
+export function skipNote(result) {
+  const removed = result?.uploads_removed || [];
+  const kept = result?.uploads_kept || [];
+  const parts = ["Post skipped."];
+  if (removed.length) parts.push(removed.length === 1 ? "Its upload was deleted." : `${removed.length} uploads were deleted.`);
+  kept.forEach((k) => parts.push(`Upload ${k.id} was kept: ${k.reason}`));
+  if (!result?.uploads_removed) parts.push("Its uploads stay available for future posts.");
+  return parts.join(" ");
+}
+
 // What the confirm tick-box says, from the checks waiting for it.
 export function confirmLabel(checks) {
   const rules = (checks || []).filter((c) => c.level === "confirm").map((c) => c.rule);

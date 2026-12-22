@@ -11,6 +11,7 @@ import {
   formatBytes,
   formatLocal,
   postActions,
+  skipNote,
   pickedDayNote,
   confirmLabel,
   waitingForRework,
@@ -102,6 +103,8 @@ function SocialMediaTab() {
   const [loadError, setLoadError] = useState("");
   const [postNotice, setPostNotice] = useState("");
   const [dayDrafts, setDayDrafts] = useState({});
+  // Skip asks first: post id -> true (also delete uploads) / false (keep them).
+  const [skipping, setSkipping] = useState({});
 
   const [brand, setBrand] = useState(BRANDS[0]);
   const [files, setFiles] = useState([]);
@@ -234,13 +237,21 @@ function SocialMediaTab() {
       const isCentreAction = action === "confirm" || action === "request_changes";
       const result = await api(`/social/posts/${post.id}/${isCentreAction ? "review" : "decide"}`, {
         method: "POST",
-        body: JSON.stringify({ action, comment, confirmed: Boolean(confirmedNames[post.id]) }),
+        body: JSON.stringify({
+          action,
+          comment,
+          confirmed: Boolean(confirmedNames[post.id]),
+          ...(action === "skip" ? { remove_uploads: skipping[post.id] !== false } : {}),
+        }),
       });
       setPostNotice(
         result && result.rescheduled_from
           ? `Its time (${formatLocal(result.rescheduled_from)}) had passed, so it now goes out ${formatLocal(result.scheduled_local)}.`
-          : ""
+          : action === "skip"
+            ? skipNote(result)
+            : ""
       );
+      if (action === "skip") setSkipping((current) => ({ ...current, [post.id]: undefined }));
       setComments((current) => ({ ...current, [post.id]: "" }));
       load();
     } catch (error) {
@@ -444,12 +455,46 @@ function SocialMediaTab() {
                       ? "Waiting for Claude to rework this post"
                       : undefined
                   }
-                  onClick={() => actOnPost(post, action)}
+                  onClick={() =>
+                    action === "skip" && post.upload_ids.length > 0
+                      ? setSkipping((current) => ({ ...current, [post.id]: true }))
+                      : actOnPost(post, action)
+                  }
                 >
                   {actionLabels[action]}
                 </button>
               ))}
             </div>
+            {skipping[post.id] !== undefined && (
+              <div className="social-skip-confirm" role="group" aria-label="Skip this post">
+                <label className="social-checkbox">
+                  <input
+                    type="checkbox"
+                    checked={skipping[post.id] !== false}
+                    onChange={(event) => setSkipping((current) => ({ ...current, [post.id]: event.target.checked }))}
+                  />
+                  Also delete the centre's upload, so it isn't used in future posts
+                </label>
+                <p className="social-skip-warning">
+                  {skipping[post.id] !== false
+                    ? "The upload will be deleted too. Untick this if you want to keep it for future posts."
+                    : "The upload stays, and Claude may use it again in a later post."}{" "}
+                  An upload another post still uses is always kept.
+                </p>
+                <div className="social-actions">
+                  <button type="button" className="social-danger" disabled={busyPost === post.id} onClick={() => actOnPost(post, "skip")}>
+                    Skip post
+                  </button>
+                  <button
+                    type="button"
+                    className="social-secondary"
+                    onClick={() => setSkipping((current) => ({ ...current, [post.id]: undefined }))}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
           </>
         )}
         {!["scheduled", "publishing", "published", "skipped"].includes(post.status) && (
