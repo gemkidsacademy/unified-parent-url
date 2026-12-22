@@ -11,6 +11,7 @@ import {
   formatBytes,
   formatLocal,
   postActions,
+  confirmLabel,
   waitingForRework,
   startUploadBody,
   validateUploadForm,
@@ -369,7 +370,7 @@ function SocialMediaTab() {
               checked={Boolean(confirmedNames[post.id])}
               onChange={(event) => setConfirmedNames((c) => ({ ...c, [post.id]: event.target.checked }))}
             />
-            I've checked: the caption names no child
+            {confirmLabel(post.checks)}
           </label>
         )}
         {isHeadOffice && !["scheduled", "publishing", "published", "skipped"].includes(post.status) && (

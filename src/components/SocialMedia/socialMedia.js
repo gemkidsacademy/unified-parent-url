@@ -127,6 +127,15 @@ export function formatLocal(value) {
   return `${weekday} ${d} ${month}, ${hour}:${String(mm).padStart(2, "0")} ${hh < 12 ? "am" : "pm"}`;
 }
 
+// What the confirm tick-box says, from the checks waiting for it.
+export function confirmLabel(checks) {
+  const rules = (checks || []).filter((c) => c.level === "confirm").map((c) => c.rule);
+  const parts = [];
+  if (rules.includes("child_names")) parts.push("the caption names no child");
+  if (rules.includes("repeat_upload")) parts.push("the images show different parts of the upload");
+  return parts.length ? `I've checked: ${parts.join(", and ")}` : "I've checked the points above";
+}
+
 // Head office: what stops approval. "block" checks must be fixed first;
 // "confirm" checks (a caption that may name a child) need a tick.
 export function approvalState(checks, confirmed) {

@@ -12,6 +12,7 @@ import {
   formatLocal,
   MAX_VIDEO_BYTES,
   waitingForRework,
+  confirmLabel,
 } from "./socialMedia.js";
 
 const photo = { name: "comp.jpg", type: "image/jpeg", size: 2_000_000 };
@@ -91,4 +92,13 @@ test("approve waits while changes are asked for", () => {
   assert.equal(waitingForRework("changes_requested"), true);
   assert.equal(waitingForRework("draft"), false);
   assert.equal(waitingForRework("approved"), false);
+});
+
+test("confirm box says what is being confirmed", () => {
+  assert.equal(confirmLabel([{ rule: "child_names", level: "confirm" }]), "I've checked: the caption names no child");
+  assert.match(confirmLabel([{ rule: "repeat_upload", level: "confirm" }]), /different parts/);
+  assert.match(
+    confirmLabel([{ rule: "child_names", level: "confirm" }, { rule: "repeat_upload", level: "confirm" }]),
+    /no child, and the images/
+  );
 });
