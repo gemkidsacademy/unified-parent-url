@@ -11,6 +11,7 @@ import {
   formatBytes,
   formatLocal,
   postActions,
+  pickedDayNote,
   confirmLabel,
   waitingForRework,
   startUploadBody,
@@ -101,6 +102,7 @@ function SocialMediaTab() {
   const [posts, setPosts] = useState([]);
   const [loadError, setLoadError] = useState("");
   const [postNotice, setPostNotice] = useState("");
+  const [dayDrafts, setDayDrafts] = useState({});
 
   const [brand, setBrand] = useState(BRANDS[0]);
   const [files, setFiles] = useState([]);
@@ -307,6 +309,26 @@ function SocialMediaTab() {
     }
   };
 
+  const pickDay = async (post) => {
+    const value = dayDrafts[post.id];
+    if (busyPost || !value) return;
+    setBusyPost(post.id);
+    setLoadError("");
+    try {
+      const result = await api(`/social/posts/${post.id}/plan`, {
+        method: "POST",
+        body: JSON.stringify({ scheduled_local: value }),
+      });
+      setPostNotice(pickedDayNote(result));
+      setDayDrafts((d) => ({ ...d, [post.id]: "" }));
+      load();
+    } catch (error) {
+      setLoadError(error.message);
+    } finally {
+      setBusyPost(null);
+    }
+  };
+
   const swapPost = async (spare, otherId) => {
     if (busyPost) return;
     setBusyPost(spare.id);
@@ -444,9 +466,27 @@ function SocialMediaTab() {
                 </button>
               </>
             ) : (
-              <button type="button" className="social-secondary" disabled={busyPost === post.id} onClick={() => planPost(post, true)}>
-                Keep for a later week
-              </button>
+              <>
+                <button type="button" className="social-secondary" disabled={busyPost === post.id} onClick={() => planPost(post, true)}>
+                  Keep for a later week
+                </button>
+                <label className="social-pick-day">
+                  Pick a day and time
+                  <input
+                    type="datetime-local"
+                    value={dayDrafts[post.id] || post.scheduled_local || ""}
+                    onChange={(event) => setDayDrafts((d) => ({ ...d, [post.id]: event.target.value }))}
+                  />
+                </label>
+                <button
+                  type="button"
+                  className="social-secondary"
+                  disabled={busyPost === post.id || !dayDrafts[post.id] || dayDrafts[post.id] === post.scheduled_local}
+                  onClick={() => pickDay(post)}
+                >
+                  Set this day
+                </button>
+              </>
             )}
           </div>
         )}
