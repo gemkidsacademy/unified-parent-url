@@ -297,3 +297,10 @@
   padding: 8px;
   font-size: 12px;
 }
+
+.social-pick-day {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}

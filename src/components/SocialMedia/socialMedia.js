@@ -127,6 +127,16 @@ export function formatLocal(value) {
   return `${weekday} ${d} ${month}, ${hour}:${String(mm).padStart(2, "0")} ${hh < 12 ? "am" : "pm"}`;
 }
 
+// After a centre or head office picks a post's day: what to tell them.
+export function pickedDayNote(result) {
+  if (!result) return "";
+  const when = formatLocal(result.scheduled_local);
+  const others = result.same_day || [];
+  if (!others.length) return `It now goes out ${when}.`;
+  const times = others.map((o) => formatLocal(o.scheduled_local)).join(", ");
+  return `It now goes out ${when}. Another post for this Page also goes out that day (${times}); move it if you want the day to yourselves.`;
+}
+
 // What the confirm tick-box says, from the checks waiting for it.
 export function confirmLabel(checks) {
   const rules = (checks || []).filter((c) => c.level === "confirm").map((c) => c.rule);

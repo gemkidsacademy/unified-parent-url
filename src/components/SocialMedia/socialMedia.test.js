@@ -13,6 +13,7 @@ import {
   MAX_VIDEO_BYTES,
   waitingForRework,
   confirmLabel,
+  pickedDayNote,
 } from "./socialMedia.js";
 
 const photo = { name: "comp.jpg", type: "image/jpeg", size: 2_000_000 };
@@ -100,5 +101,13 @@ test("confirm box says what is being confirmed", () => {
   assert.match(
     confirmLabel([{ rule: "child_names", level: "confirm" }, { rule: "repeat_upload", level: "confirm" }]),
     /no child, and the images/
+  );
+});
+
+test("picked day note mentions other posts that day", () => {
+  assert.equal(pickedDayNote({ scheduled_local: "2027-01-26T09:00", same_day: [] }), "It now goes out Tue 26 Jan, 9:00 am.");
+  assert.match(
+    pickedDayNote({ scheduled_local: "2027-01-26T09:00", same_day: [{ id: 2, scheduled_local: "2027-01-26T18:30" }] }),
+    /also goes out that day \(Tue 26 Jan, 6:30 pm\)/
   );
 });
