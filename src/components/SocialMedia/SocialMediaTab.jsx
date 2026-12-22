@@ -55,8 +55,7 @@ function putFile(url, file, contentType, onProgress) {
 }
 
 function MediaThumb({ upload, onOpen }) {
-  if (!upload) return <div className="social-thumb social-thumb-empty">Pick the centre above to see its uploads</div>;
-  if (!upload.view_url) return <div className="social-thumb social-thumb-empty">No preview</div>;
+  if (!upload?.view_url) return <div className="social-thumb social-thumb-empty">No preview</div>;
   return upload.kind === "video" ? (
     <video className="social-thumb" src={upload.view_url} controls preload="metadata" />
   ) : (
@@ -354,10 +353,20 @@ function SocialMediaTab() {
         ) : (
           <p className="social-media-label">Finished image not attached yet</p>
         )}
-        {post.upload_ids.length > 0 && <p className="social-media-label">From the centre's uploads</p>}
-        {post.upload_ids.map((id) => (
-          <MediaThumb key={id} upload={uploadsById[id]} onOpen={openPopup} />
-        ))}
+        {post.upload_ids.length > 0 && (
+          <>
+            <p className="social-media-label">From the centre's uploads</p>
+            {post.upload_ids.some((id) => uploadsById[id]) ? (
+              <div className="social-source-thumbs">
+                {post.upload_ids.map((id) => (
+                  <MediaThumb key={id} upload={uploadsById[id]} onOpen={openPopup} />
+                ))}
+              </div>
+            ) : (
+              <p className="social-media-hint">Pick this centre at the top to see its uploads.</p>
+            )}
+          </>
+        )}
       </div>
       <div className="social-post-body">
         <p className="social-post-meta">
@@ -444,7 +453,7 @@ function SocialMediaTab() {
           </>
         )}
         {!["scheduled", "publishing", "published", "skipped"].includes(post.status) && (
-          <div className="social-actions social-spare-actions">
+          <div className="social-schedule">
             {post.reserve ? (
               <>
                 {thisWeekFor(post).length > 0 && (
@@ -470,8 +479,9 @@ function SocialMediaTab() {
                 <button type="button" className="social-secondary" disabled={busyPost === post.id} onClick={() => planPost(post, true)}>
                   Keep for a later week
                 </button>
+                <span className="social-schedule-divider" aria-hidden="true" />
                 <label className="social-pick-day">
-                  Pick a day and time
+                  <span>Day and time</span>
                   <input
                     type="datetime-local"
                     value={dayDrafts[post.id] || post.scheduled_local || ""}
