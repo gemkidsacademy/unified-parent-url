@@ -14,6 +14,7 @@ import {
   waitingForRework,
   confirmLabel,
   pickedDayNote,
+  skipNote,
 } from "./socialMedia.js";
 
 const photo = { name: "comp.jpg", type: "image/jpeg", size: 2_000_000 };
@@ -110,4 +111,13 @@ test("picked day note mentions other posts that day", () => {
     pickedDayNote({ scheduled_local: "2027-01-26T09:00", same_day: [{ id: 2, scheduled_local: "2027-01-26T18:30" }] }),
     /also goes out that day \(Tue 26 Jan, 6:30 pm\)/
   );
+});
+
+test("skip note says what happened to the uploads", () => {
+  assert.equal(skipNote({ uploads_removed: [4], uploads_kept: [] }), "Post skipped. Its upload was deleted.");
+  assert.match(
+    skipNote({ uploads_removed: [], uploads_kept: [{ id: 5, reason: "Another post still uses it (Wed 30 Dec 6:30 pm)." }] }),
+    /Upload 5 was kept: Another post still uses it/
+  );
+  assert.match(skipNote({ status: "skipped" }), /stay available/);
 });
