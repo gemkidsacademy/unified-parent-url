@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import "./AdminInterviewBooking.css";
+import { centerNow } from "../utils/centerTime";
 import { API_BASE_URL } from "../config/api";
 import TeacherAllocation from "./ParentTeacherInterviews/TeacherAllocation";
 import InterviewReminders from "./ParentTeacherInterviews/InterviewReminders";
@@ -119,13 +120,8 @@ const getGeneratedSlots = (startTime, endTime, slotDuration, gap) => {
   return slots;
 };
 
-const getEventStatus = (eventDate) => {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const date = new Date(`${eventDate}T00:00:00`);
-
-  return date >= today ? "Upcoming" : "Completed";
-};
+const getEventStatus = (eventDate, timeZone) =>
+  eventDate >= centerNow(timeZone).date ? "Upcoming" : "Completed";
 
 const getBookingDisplayStatus = (bookingStatus) =>
   bookingStatus === "BOOKED" ? "Booked" : "Not Booked";
@@ -145,6 +141,7 @@ function AdminInterviewBooking({ onLogout }) {
     }
   })();
   const [eventSlots, setEventSlots] = useState([]);
+  const [centerTimeZone, setCenterTimeZone] = useState(null);
   const [teachers, setTeachers] = useState([]);
   const [teacherAssignedStudents, setTeacherAssignedStudents] = useState([]);
   const [expandedTeacherIds, setExpandedTeacherIds] = useState(new Set());
@@ -212,6 +209,7 @@ function AdminInterviewBooking({ onLogout }) {
       }
 
       const data = await response.json();
+      setCenterTimeZone(data.center_time_zone);
       setEvents(data.events || []);
     } catch (error) {
       setEventsError(error.message || "Unable to load events.");
@@ -1810,8 +1808,8 @@ const eventTeacherAllocations = teacherAllocations.filter(
                     <td>{event.event_date}</td>
                     <td>{event.location}</td>
                     <td>
-                      <span className={`event-status ${getEventStatus(event.event_date).toLowerCase()}`}>
-                        {getEventStatus(event.event_date)}
+                      <span className={`event-status ${getEventStatus(event.event_date, centerTimeZone).toLowerCase()}`}>
+                        {getEventStatus(event.event_date, centerTimeZone)}
                       </span>
                     </td>
                     <td>
@@ -1824,7 +1822,7 @@ const eventTeacherAllocations = teacherAllocations.filter(
                           Open Event
                         </button>
 
-                        {getEventStatus(event.event_date) !== "Completed" && (
+                        {getEventStatus(event.event_date, centerTimeZone) !== "Completed" && (
                           <>
                             <button
                               type="button"
@@ -1856,8 +1854,8 @@ const eventTeacherAllocations = teacherAllocations.filter(
           <section className="admin-event-section">
             <div className="selected-event-heading">
               <h2>{selectedEvent.name}</h2>
-              <span className={`event-status ${getEventStatus(selectedEvent.event_date).toLowerCase()}`}>
-                {getEventStatus(selectedEvent.event_date)}
+              <span className={`event-status ${getEventStatus(selectedEvent.event_date, centerTimeZone).toLowerCase()}`}>
+                {getEventStatus(selectedEvent.event_date, centerTimeZone)}
               </span>
             </div>
             <div className="event-fields">

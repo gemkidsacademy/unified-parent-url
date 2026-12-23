@@ -1,46 +1,12 @@
 import { useEffect, useState } from "react";
 import { API_BASE_URL } from "../config/api";
+import { DEFAULT_TIME_ZONE, centerNow } from "../utils/centerTime";
 import "./ParentDashboard.css";
 import "./ParentTeacherInterviews.css";
 
 // Interviews happen at the centre, so "today" and "now" must be the
 // centre's local time (sent by the backend as center_time_zone), whatever
 // timezone the parent's device or the server is set to.
-const DEFAULT_TIME_ZONE = "Australia/Sydney";
-
-const isValidTimeZone = (timeZone) => {
-  try {
-    new Intl.DateTimeFormat("en-CA", { timeZone });
-    return true;
-  } catch {
-    return false;
-  }
-};
-
-// Returns { date: "YYYY-MM-DD", time: "HH:MM" } for the current time in timeZone.
-const centerNow = (timeZone) => {
-  const zone =
-    timeZone && isValidTimeZone(timeZone) ? timeZone : DEFAULT_TIME_ZONE;
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat("en-CA", {
-      timeZone: zone,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
-    })
-      .formatToParts(new Date())
-      .map(({ type, value }) => [type, value])
-  );
-
-  return {
-    date: `${parts.year}-${parts.month}-${parts.day}`,
-    time: `${parts.hour}:${parts.minute}`,
-  };
-};
-
 // True once an interview on eventDate starting at startTime ("HH:MM[:SS]")
 // has begun at the centre. Without a start time only the date is checked.
 const interviewHasStarted = (eventDate, startTime, timeZone) => {

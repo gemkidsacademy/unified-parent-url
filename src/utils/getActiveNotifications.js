@@ -1,21 +1,13 @@
-const toLocalDate = (dateValue) => {
-  const [year, month, day] = dateValue.split("-").map(Number);
-  return new Date(year, month - 1, day);
-};
+import { centerNow } from "./centerTime.js";
 
-export const getActiveNotifications = (notifications, today = new Date()) => {
-  const currentDate = new Date(
-    today.getFullYear(),
-    today.getMonth(),
-    today.getDate()
+// Notifications whose dates (YYYY-MM-DD) include today at the centre.
+export const getActiveNotifications = (notifications, timeZone, now) => {
+  const today = centerNow(timeZone, now).date;
+
+  return notifications.filter(
+    (notification) =>
+      notification.active &&
+      notification.startDate <= today &&
+      today <= notification.endDate
   );
-
-  return notifications.filter((notification) => {
-    if (!notification.active) return false;
-
-    const startDate = toLocalDate(notification.startDate);
-    const endDate = toLocalDate(notification.endDate);
-
-    return startDate <= currentDate && currentDate <= endDate;
-  });
 };

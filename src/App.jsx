@@ -99,7 +99,10 @@ function App() {
       }));
 
       setPendingParentNotifications(
-        getActiveNotifications(mappedNotifications)
+        getActiveNotifications(
+          mappedNotifications,
+          responseData.center_time_zone
+        )
       );
     } catch (error) {
       console.error("APP: failed to load parent notifications:", error);
