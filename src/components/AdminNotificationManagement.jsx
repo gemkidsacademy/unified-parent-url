@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import ParentNotificationModal from "./ParentNotificationModal";
 import { API_BASE_URL } from "../config/api";
+import { centerNow } from "../utils/centerTime";
 import "./AdminNotificationManagement.css";
 
 const DISPLAY_MODES = [
@@ -22,26 +23,19 @@ const createEmptyNotification = () => ({
   active: true,
 });
 
-const toLocalDate = (dateValue) => {
-  const [year, month, day] = dateValue.split("-").map(Number);
-  return new Date(year, month - 1, day);
-};
-
-const getNotificationStatus = (notification) => {
+const getNotificationStatus = (notification, timeZone) => {
   if (!notification.active) return "Inactive";
 
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const startDate = toLocalDate(notification.startDate);
-  const endDate = toLocalDate(notification.endDate);
+  const today = centerNow(timeZone).date;
 
-  if (today < startDate) return "Upcoming";
-  if (today > endDate) return "Expired";
+  if (today < notification.startDate) return "Upcoming";
+  if (today > notification.endDate) return "Expired";
   return "Active";
 };
 
 function AdminNotificationManagement({ interviewAdminData }) {
   const [notifications, setNotifications] = useState([]);
+  const [centerTimeZone, setCenterTimeZone] = useState(null);
   const [isLoadingNotifications, setIsLoadingNotifications] = useState(true);
   const [notificationError, setNotificationError] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
@@ -73,6 +67,7 @@ function AdminNotificationManagement({ interviewAdminData }) {
           );
         }
 
+        setCenterTimeZone(data.center_time_zone);
         setNotifications(
           Array.isArray(data.notifications)
             ? data.notifications
@@ -276,7 +271,7 @@ function AdminNotificationManagement({ interviewAdminData }) {
   const visibleNotifications = notifications.filter(
     (notification) =>
       statusFilter === "All" ||
-      getNotificationStatus(notification) === statusFilter
+      getNotificationStatus(notification, centerTimeZone) === statusFilter
   );
   const showTextFields =
     editingNotification?.displayMode === "text" ||
@@ -368,7 +363,7 @@ function AdminNotificationManagement({ interviewAdminData }) {
                 ) : (
                   <>
                 {visibleNotifications.map((notification) => {
-                  const status = getNotificationStatus(notification);
+                  const status = getNotificationStatus(notification, centerTimeZone);
                   const modeLabel = DISPLAY_MODES.find(
                     (mode) => mode.value === notification.displayMode
                   )?.label;

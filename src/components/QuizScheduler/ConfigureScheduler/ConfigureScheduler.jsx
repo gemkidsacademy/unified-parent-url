@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import "./ConfigureScheduler.css";
+import { DEFAULT_TIME_ZONE, centerNow, weekdayOf } from "../../../utils/centerTime";
 
 export default function ConfigureScheduler({
     loggedInUser,
@@ -15,8 +16,9 @@ export default function ConfigureScheduler({
 
     
     const [runDate, setRunDate] = useState(
-        new Date().toISOString().split("T")[0]
+        () => centerNow().date
     );
+    const [timeZone, setTimeZone] = useState("");
 
     const [selectedDay, setSelectedDay] = useState("");
 
@@ -33,15 +35,7 @@ export default function ConfigureScheduler({
 
     if (!runDate) return;
 
-        const day = new Date(runDate).toLocaleDateString(
-            "en-AU",
-            {
-                weekday: "long",
-                timeZone: "Australia/Sydney",
-            }
-        );
-
-        setSelectedDay(day);
+        setSelectedDay(weekdayOf(runDate));
 
     }, [runDate]);
 
@@ -71,6 +65,11 @@ export default function ConfigureScheduler({
             );
 
             const data = await res.json();
+
+            if (res.ok && data.center_time_zone) {
+                setTimeZone(data.center_time_zone);
+                setRunDate(centerNow(data.center_time_zone).date);
+            }
 
             if (res.ok && data.configuration) {
 
@@ -171,7 +170,7 @@ export default function ConfigureScheduler({
                     center_code: loggedInUser.center_code,
                     scheduler_enabled: enabled,
                     run_time: runTime,
-                    timezone: "Australia/Sydney",
+                    timezone: timeZone || DEFAULT_TIME_ZONE,
                     monday: days.monday,
                     tuesday: days.tuesday,
                     wednesday: days.wednesday,
@@ -264,7 +263,7 @@ export default function ConfigureScheduler({
 
                 <div className="readonly-box">
 
-                    Australia / Sydney (AEST / AEDT)
+                    {timeZone || DEFAULT_TIME_ZONE}
 
                 </div>
 
