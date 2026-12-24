@@ -6,6 +6,7 @@ import DemoChatbot from "./components/DemoChatbot";
 import AdminInterviewBooking from "./components/AdminInterviewBooking";
 import InterviewAdminLogin from "./components/InterviewAdminLogin";
 import AdminNotificationManagement from "./components/AdminNotificationManagement";
+import HealthDashboard from "./components/Health/HealthDashboard";
 import ParentNotificationModal from "./components/ParentNotificationModal";
 import { getActiveNotifications } from "./utils/getActiveNotifications";
 import { API_BASE_URL } from "./config/api";
@@ -136,6 +137,10 @@ function App() {
       notifications.slice(1)
     );
   };
+
+  if (window.location.pathname === "/admin/health") {
+    return <HealthDashboard />;
+  }
 
   if (isAdminInterviewBooking || isTeacherInterviewBooking || isAdminNotifications) {
     const expectedRole = isTeacherInterviewBooking ? "TEACHER" : "CENTER_ADMIN";
