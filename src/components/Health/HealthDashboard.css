@@ -1,0 +1,257 @@
+.health-page {
+  --good: #0aac23;
+  --warning: #fbb315;
+  --critical: #dc3c3d;
+  --none: #dcd8e8;
+  min-height: 100vh;
+  background: #f7f5ff;
+  color: #29234f;
+  text-align: left;
+}
+
+.health-header {
+  background: linear-gradient(110deg, #402080 0%, #4b2498 50%, #382078 100%);
+  color: #ffffff;
+}
+
+.health-header > div,
+.health-page main {
+  width: min(1200px, calc(100% - 40px));
+  margin: 0 auto;
+}
+
+.health-header > div {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 18px 0;
+}
+
+.health-header img {
+  width: 130px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: #f5f7fa;
+}
+
+.health-header h1 {
+  flex: 1;
+  margin: 0;
+  color: inherit;
+  font-size: 28px;
+}
+
+.health-page button {
+  width: auto;
+  padding: 10px 18px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.health-page button:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+
+.health-header button {
+  border-color: rgba(255, 255, 255, 0.5);
+  background: transparent;
+  color: #ffffff;
+}
+
+.health-page .health-primary {
+  background: #402080;
+  color: #ffffff;
+}
+
+.health-page .health-secondary {
+  border-color: #402080;
+  background: #ffffff;
+  color: #402080;
+}
+
+.health-page main {
+  display: grid;
+  gap: 20px;
+  padding: 28px 0 48px;
+}
+
+.health-card {
+  min-width: 0;
+  padding: 22px 26px;
+  border: 1px solid rgba(50, 40, 90, 0.08);
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow: 0 4px 12px rgba(30, 25, 70, 0.06);
+}
+
+.health-card h2 {
+  margin: 0;
+  color: #30206d;
+  font-size: 20px;
+}
+
+.health-card p {
+  margin: 4px 0 0;
+}
+
+.health-muted {
+  color: #655f80;
+  font-size: 14px;
+}
+
+.health-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #8a859e;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.health-ok > .health-icon { background: var(--good); }
+.health-critical > .health-icon { background: var(--critical); }
+.health-warning > .health-icon { background: var(--warning); color: #0b0b0b; }
+
+.health-summary {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.health-summary > div { flex: 1; }
+.health-summary h2 { font-size: 26px; }
+
+.health-summary > .health-icon {
+  width: 52px;
+  height: 52px;
+  font-size: 26px;
+}
+
+.health-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.health-alerts {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.health-alerts li {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr) auto;
+  gap: 16px;
+  padding: 14px 0;
+  border-top: 1px solid #ebe8f5;
+}
+
+.health-alerts li > div > p { margin-top: 0; }
+.health-alerts time { font-weight: 700; white-space: nowrap; }
+
+.health-table {
+  margin-top: 12px;
+  overflow-x: auto;
+}
+
+/* Explicit margins, borders and widths: other pages style bare tags. */
+.health-table table {
+  width: 100%;
+  margin: 0;
+  min-width: 760px;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 15px;
+}
+
+.health-table thead { background: none; }
+
+.health-table th:nth-child(1) { width: 130px; }
+.health-table th:nth-child(2) { width: 34%; }
+.health-table th:nth-child(4) { width: 160px; }
+
+.health-table th,
+.health-table td {
+  padding: 12px 12px 12px 0;
+  border: 0;
+  border-top: 1px solid #ebe8f5;
+  background: none;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.health-table th {
+  border-top: 0;
+  background: none;
+  color: #655f80;
+  font-size: 13px;
+}
+
+.health-table td > .health-muted { display: block; }
+
+.health-history {
+  display: inline-flex;
+  gap: 2px;
+  padding-top: 3px;
+}
+
+.health-day {
+  width: 8px;
+  height: 16px;
+  border-radius: 2px;
+  background: var(--none);
+}
+
+.health-day.health-ok { background: var(--good); }
+/* Shorter bars for problems, so that they show without colour too. */
+.health-day.health-warning { height: 10px; margin-top: 6px; background: var(--warning); }
+.health-day.health-critical { height: 6px; margin-top: 10px; background: var(--critical); }
+
+.health-email {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.health-error {
+  margin: 0;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: #fdecec;
+  color: #9b1c1d;
+}
+
+.health-source { margin: 0; }
+.health-source a { color: #402080; }
+
+.health-login-title { font-size: 26px; }
+.health-login-note { margin: 10px 0 20px; }
+
+@media (max-width: 640px) {
+  .health-header img { display: none; }
+  .health-card { padding: 18px; }
+  .health-summary,
+  .health-email { flex-wrap: wrap; }
+  .health-summary > div { flex-basis: 60%; }
+  .health-page .health-summary button,
+  .health-page .health-email button { width: 100%; }
+  .health-header h1 { font-size: 22px; }
+  .health-alerts li { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+}
