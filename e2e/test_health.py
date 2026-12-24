@@ -30,6 +30,10 @@ def health(main, world, monkeypatch):
     monkeypatch.setattr(main.health_monitor, "sources", sources)
     monkeypatch.setattr(main.health_monitor, "fetch_dates", lambda: {"gpt-old": "2020-01-01"})
 
+    sent = []
+    monkeypatch.setattr(main.health_monitor, "send_email", lambda to, *_: sent.append(to))
+    return sent
+
 
 def log_in(page, username, password):
     page.get_by_label("Username").fill(username)
@@ -51,12 +55,36 @@ def test_super_admin_sees_problems_and_turns_on_emails(open_portal, health, addr
 
     page.get_by_role("button", name="Turn on emails").click()
     page.get_by_text("Emails go to boss@example.com").wait_for()
+    assert health == ["boss@example.com"]
     page.reload()
     page.get_by_role("button", name="Turn off emails").wait_for()
 
     page.get_by_role("button", name="Logout").click()
     page.get_by_label("Username").wait_for()
     assert page.evaluate("localStorage.getItem('gemkids_access_token')") is None
+
+
+def test_admin_without_an_address_enters_one(open_portal, health, main, monkeypatch):
+    db = main.SessionLocal()
+    db.query(main.AdminUser).filter_by(username="boss").update({"email": None})
+    db.commit()
+    db.close()
+
+    def refuse(*_):
+        raise RuntimeError("SendGrid is down")
+
+    page = open_portal("/admin")
+    log_in(page, "boss", "boss-pw")
+    card = page.get_by_role("region", name="Email me about urgent problems")
+    card.get_by_label("Email address").fill("me@example.com")
+    with monkeypatch.context() as patched:
+        patched.setattr(main.health_monitor, "send_email", refuse)
+        card.get_by_role("button", name="Turn on emails").click()
+        card.get_by_role("alert").get_by_text("nothing was changed").wait_for()
+    card.get_by_role("button", name="Turn on emails").click()
+    card.get_by_text("Emails go to me@example.com").wait_for()
+    assert health == ["me@example.com"]
+    assert card.get_by_role("alert").count() == 0
 
 
 def test_centre_admin_cannot_open_the_health_page(open_portal, health):
