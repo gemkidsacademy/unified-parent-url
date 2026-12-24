@@ -14,6 +14,8 @@ import AdminGamifiedQuiz from "./AdminGamifiedQuiz";
 import ManageTerm from "./chatbot/ManageTerm";
 import ChatbotLoginSettings from "./chatbot/ChatbotLoginSettings";
 import ChatbotConversationsAdmin from "./chatbot/ChatbotConversationsAdmin";
+import BookletAccessRequests from "./chatbot/BookletAccessRequests";
+import { loadBookletRequests } from "./chatbot/bookletRequestsApi";
 import UsageDashboard from "./chatbot/UsageDashboard";
 import ManageClasses from "./exams/ManageClasses";
 import ManageClassYears from "./exams/ManageClassYears";
@@ -163,7 +165,24 @@ function AdminInterviewBooking({ onLogout }) {
     location: "",
   });
   
-  const [activeTab, setActiveTab] = useState("parentTeacherInterview");
+  const isCentreAdmin = interviewAdmin.role === "CENTER_ADMIN";
+  // The email about a new booklet request links to /admin?open=booklet-requests
+  const [activeTab, setActiveTab] = useState(() =>
+    isCentreAdmin &&
+    new URLSearchParams(window.location.search).get("open") === "booklet-requests"
+      ? "bookletRequests"
+      : "parentTeacherInterview"
+  );
+  const [bookletRequests, setBookletRequests] = useState([]);
+  const waitingBookletRequests = bookletRequests.filter(
+    (request) => request.status === "pending"
+  ).length;
+
+  useEffect(() => {
+    if (!isCentreAdmin) return;
+    loadBookletRequests().then(setBookletRequests, (error) => console.error(error));
+  }, [isCentreAdmin]);
+
   const [createExamCategory, setCreateExamCategory] = useState(null);
   const [createExamType, setCreateExamType] = useState(null);
   const [bookingFilters, setBookingFilters] = useState({
@@ -1356,7 +1375,12 @@ const eventTeacherAllocations = teacherAllocations.filter(
               ["parentTeacherInterview", "Parent Teacher Interview"],
               ["homeworkPortal", "Homework Booking"],
               ["gamifiedQuiz", "Gamified Quiz"],
-              ["chatbot", "Chatbot"],
+              [
+                "chatbot",
+                waitingBookletRequests
+                  ? `Chatbot (${waitingBookletRequests})`
+                  : "Chatbot",
+              ],
               ["studentWin", "Share a Student Win"],
               ["socialMedia", "Social Media"],
               
@@ -2523,6 +2547,36 @@ const eventTeacherAllocations = teacherAllocations.filter(
         )}
         {activeTab === "chatbot" && (
           <div className="admin-overview-grid">
+            {/* Booklet Requests */}
+            <article
+              role="button"
+              tabIndex="0"
+              className="admin-page-intro admin-overview-card"
+              onClick={() => setActiveTab("bookletRequests")}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  setActiveTab("bookletRequests");
+                }
+              }}
+            >
+              <div className="admin-overview-icon" aria-hidden="true">
+                📚
+              </div>
+
+              <div className="admin-event-setup-content">
+                <h2>Booklet Requests</h2>
+                <p>
+                  {waitingBookletRequests
+                    ? `${waitingBookletRequests} waiting for your answer.`
+                    : "Let teachers open a booklet from another term."}
+                </p>
+                <span className="admin-overview-action">
+                  Open Booklet Requests →
+                </span>
+              </div>
+            </article>
+
             {/* Manage Term */}
             <article
               role="button"
@@ -2626,6 +2680,12 @@ const eventTeacherAllocations = teacherAllocations.filter(
               </article>
 
           </div>
+        )}
+        {activeTab === "bookletRequests" && (
+          <BookletAccessRequests
+            onBack={() => setActiveTab("chatbot")}
+            onLoaded={setBookletRequests}
+          />
         )}
         {activeTab === "manageTerm" && (
           <ManageTerm
