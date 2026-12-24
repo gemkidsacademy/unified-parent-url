@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import "./DemoChatbot.css";
+import QuickTips from "./QuickTips";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 const API_BASE_URL = "https://krishbackend-production-9603.up.railway.app";
@@ -546,6 +547,12 @@ export default function DemoChatbot({ parentData, onBack }) {
             <span className="chat-title">Gem AI Chatbot</span>
           </div>
 
+          {studentContext?.student_name && (
+            <span className="chat-user-name" title={studentContext.student_name}>
+              👤 {studentContext.student_name}
+            </span>
+          )}
+
           <div className="chat-header-right">
             <button
               type="button"
@@ -558,77 +565,10 @@ export default function DemoChatbot({ parentData, onBack }) {
           </div>
         </div>
 
-        {/* Quick Tips Overlay */}
-        {/* Quick Tips Overlay */}
         {showQuickTips && (
-          <div className="quick-tips-overlay">
-            <div className="quick-tips-card">
-
-              <div className="quick-tips-header">
-                <div className="quick-tips-title">
-                  💡 Quick Tips
-                </div>
-
-                <button
-                  className="quick-tips-close"
-                  onClick={() => setShowQuickTips(false)}
-                  aria-label="Close Quick Tips"
-                >
-                  ×
-                </button>
-              </div>
-
-              <div className="quick-tips-body">
-
-                <div className="quick-tip-item">
-                  <div className="quick-tip-icon">
-                    💬
-                  </div>
-
-                  <div className="quick-tip-text">
-                    <div className="quick-tip-heading">
-                      1. Chatbot doesn't remember what is discussed above.
-                    </div>
-
-                    <div className="quick-tip-subtext">
-                      Always provide context in every chat.
-                    </div>
-                  </div>
-                </div>
-
-                <div className="quick-tip-item">
-                  <div className="quick-tip-icon">
-                    ⚙️
-                  </div>
-
-                  <div className="quick-tip-text">
-                    <div className="quick-tip-heading">
-                      2. If you need elaborate response,
-                    </div>
-
-                    <div className="quick-tip-subtext">
-                      please use the Reasoning dropdown on the bottom right.
-                    </div>
-                  </div>
-                </div>
-                <div className="usage-notice">
-
-                  <div className="usage-notice-title">
-                    ⚠️ Usage Notice
-                  </div>
-
-                  <div className="usage-notice-text">
-                    Use <strong>Gem AI</strong> responsibly. Chats are monitored by
-                    Gem Kids Academy administrators. Inappropriate use or abusive
-                    language may lead to restricted access and escalation to parents.
-                  </div>
-
-                </div>
-
-              </div>
-
-            </div>
-          </div>
+          <QuickTips
+            onClose={() => setShowQuickTips(false)}
+          />
         )}
 
         <div className="chat-messages">

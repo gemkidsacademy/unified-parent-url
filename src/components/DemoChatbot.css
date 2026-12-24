@@ -775,3 +775,40 @@ html, body {
     font-size: 0.95rem;
   }
 }
+/* The signed-in person's name, always in view */
+.chat-user-name {
+  min-width: 0;
+  margin: 0 12px 0 auto;
+  overflow: hidden;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The tips can be taller than the chat */
+.quick-tips-card {
+  max-height: calc(100dvh - 120px);
+  overflow-y: auto;
+}
+
+@media (max-width: 768px) {
+  .chat-header {
+    flex-wrap: wrap;
+  }
+
+  /* On its own line, under the title and buttons */
+  .chat-user-name {
+    order: 1;
+    flex-basis: 100%;
+    margin: 6px 0 0;
+    font-size: 13px;
+  }
+}
+
+/* Phones: the wide-button rule must not squeeze the title */
+.quick-tips-header .quick-tips-close {
+  width: auto;
+  flex: none;
+}
