@@ -3,42 +3,10 @@
   --warning: #fbb315;
   --critical: #dc3c3d;
   --none: #dcd8e8;
-  min-height: 100vh;
-  background: #f7f5ff;
+  display: grid;
+  gap: 20px;
   color: #29234f;
   text-align: left;
-}
-
-.health-header {
-  background: linear-gradient(110deg, #402080 0%, #4b2498 50%, #382078 100%);
-  color: #ffffff;
-}
-
-.health-header > div,
-.health-page main {
-  width: min(1200px, calc(100% - 40px));
-  margin: 0 auto;
-}
-
-.health-header > div {
-  display: flex;
-  align-items: center;
-  gap: 22px;
-  padding: 18px 0;
-}
-
-.health-header img {
-  width: 130px;
-  padding: 8px 14px;
-  border-radius: 12px;
-  background: #f5f7fa;
-}
-
-.health-header h1 {
-  flex: 1;
-  margin: 0;
-  color: inherit;
-  font-size: 28px;
 }
 
 .health-page button {
@@ -57,12 +25,6 @@
   opacity: 0.65;
 }
 
-.health-header button {
-  border-color: rgba(255, 255, 255, 0.5);
-  background: transparent;
-  color: #ffffff;
-}
-
 .health-page .health-primary {
   background: #402080;
   color: #ffffff;
@@ -72,12 +34,6 @@
   border-color: #402080;
   background: #ffffff;
   color: #402080;
-}
-
-.health-page main {
-  display: grid;
-  gap: 20px;
-  padding: 28px 0 48px;
 }
 
 .health-card {
@@ -241,17 +197,13 @@
 .health-source { margin: 0; }
 .health-source a { color: #402080; }
 
-.health-login-title { font-size: 26px; }
-.health-login-note { margin: 10px 0 20px; }
 
 @media (max-width: 640px) {
-  .health-header img { display: none; }
   .health-card { padding: 18px; }
   .health-summary,
   .health-email { flex-wrap: wrap; }
   .health-summary > div { flex-basis: 60%; }
   .health-page .health-summary button,
   .health-page .health-email button { width: 100%; }
-  .health-header h1 { font-size: 22px; }
   .health-alerts li { grid-template-columns: minmax(0, 1fr); gap: 4px; }
 }

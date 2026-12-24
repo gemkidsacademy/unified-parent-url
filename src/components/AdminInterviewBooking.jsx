@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import "./AdminInterviewBooking.css";
 import { centerNow } from "../utils/centerTime";
 import { API_BASE_URL } from "../config/api";
-import { openChatbotAsTeacher } from "../openChatbot";
+import { openChatbotAsTeacher, openExamSite } from "../openSignedIn";
 import TeacherAllocation from "./ParentTeacherInterviews/TeacherAllocation";
 import InterviewReminders from "./ParentTeacherInterviews/InterviewReminders";
 import EventHistory from "./ParentTeacherInterviews/EventHistory";
@@ -1334,9 +1334,7 @@ const eventTeacherAllocations = teacherAllocations.filter(
             <button
               type="button"
               className="exam-management-link"
-              onClick={() =>
-                window.open("https://exam.gemkidsacademy.com.au", "_blank")
-              }
+              onClick={openExamSite}
             >
               Visit Exam Management
             </button>

@@ -39,12 +39,6 @@ function saveAccessToken(token) {
   }
 }
 
-// Puts back the login from before a separate sign-in (see healthApi.js).
-export function restoreAccessToken(token) {
-  if (token) saveAccessToken(token);
-  else clearAccessToken();
-}
-
 export function isBackendUrl(rawUrl) {
   try {
     const url = new URL(rawUrl, window.location.href);

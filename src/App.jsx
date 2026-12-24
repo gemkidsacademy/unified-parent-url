@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import EmailLogin from "./components/EmailLogin";
 import ParentDashboard from "./components/ParentDashboard";
 import ChatbotGamifiedQuiz from "./components/ChatbotGamifiedQuiz";
@@ -6,10 +6,11 @@ import DemoChatbot from "./components/DemoChatbot";
 import AdminInterviewBooking from "./components/AdminInterviewBooking";
 import InterviewAdminLogin from "./components/InterviewAdminLogin";
 import AdminNotificationManagement from "./components/AdminNotificationManagement";
-import HealthDashboard from "./components/Health/HealthDashboard";
+import SuperAdminHome from "./components/SuperAdminHome";
 import ParentNotificationModal from "./components/ParentNotificationModal";
 import { getActiveNotifications } from "./utils/getActiveNotifications";
 import { API_BASE_URL } from "./config/api";
+import { clearAccessToken } from "./authToken";
 
 function App() {
   const [parentData, setParentData] = useState(() => {
@@ -54,6 +55,8 @@ function App() {
     window.location.pathname === "/teachers";
   const isAdminNotifications =
     window.location.pathname === "/admin/notifications";
+  // Super admins get the same page at /admin and /admin/health.
+  const isHealth = window.location.pathname === "/admin/health";
   const isGamifiedQuiz =
     new URLSearchParams(window.location.search).get("view") ===
     "gamified-quiz";
@@ -126,11 +129,12 @@ function App() {
     );
   };
 
-  const handleAdminLogout = () => {
+  const handleAdminLogout = useCallback(() => {
     console.log("APP: admin logout");
     localStorage.removeItem("interviewAdminData");
+    clearAccessToken();
     setInterviewAdminData(null);
-  };
+  }, []);
 
   const handleNotificationAcknowledge = () => {
     setPendingParentNotifications((notifications) =>
@@ -138,20 +142,26 @@ function App() {
     );
   };
 
-  if (window.location.pathname === "/admin/health") {
-    return <HealthDashboard />;
-  }
+  if (isAdminInterviewBooking || isTeacherInterviewBooking || isAdminNotifications || isHealth) {
+    const allowedRoles = isTeacherInterviewBooking
+      ? ["TEACHER"]
+      : isHealth
+        ? ["SUPER_ADMIN"]
+        : isAdminNotifications
+          ? ["CENTER_ADMIN"]
+          : ["CENTER_ADMIN", "SUPER_ADMIN"];
 
-  if (isAdminInterviewBooking || isTeacherInterviewBooking || isAdminNotifications) {
-    const expectedRole = isTeacherInterviewBooking ? "TEACHER" : "CENTER_ADMIN";
-
-    if (!interviewAdminData || interviewAdminData.role !== expectedRole) {
+    if (!allowedRoles.includes(interviewAdminData?.role)) {
       return (
         <InterviewAdminLogin
           onLoginSuccess={setInterviewAdminData}
-          expectedRole={expectedRole}
+          allowedRoles={allowedRoles}
         />
       );
+    }
+
+    if (interviewAdminData.role === "SUPER_ADMIN") {
+      return <SuperAdminHome admin={interviewAdminData} onLogout={handleAdminLogout} />;
     }
 
     if (isAdminNotifications) {
