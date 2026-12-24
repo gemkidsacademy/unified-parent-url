@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import "./AdminInterviewBooking.css";
 import { centerNow } from "../utils/centerTime";
 import { API_BASE_URL } from "../config/api";
+import { openChatbotAsTeacher } from "../openChatbot";
 import TeacherAllocation from "./ParentTeacherInterviews/TeacherAllocation";
 import InterviewReminders from "./ParentTeacherInterviews/InterviewReminders";
 import EventHistory from "./ParentTeacherInterviews/EventHistory";
@@ -1320,6 +1321,16 @@ const eventTeacherAllocations = teacherAllocations.filter(
             >
               Visit Exam Management
             </button>
+
+            {interviewAdmin.role === "TEACHER" && (
+              <button
+                type="button"
+                className="exam-management-link"
+                onClick={openChatbotAsTeacher}
+              >
+                Open Chatbot
+              </button>
+            )}
           </div>
 
           <button
