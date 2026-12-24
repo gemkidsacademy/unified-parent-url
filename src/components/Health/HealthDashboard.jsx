@@ -82,20 +82,32 @@ function Group({ group, checks, history }) {
   );
 }
 
-function EmailAlerts({ setting, onChange, busy }) {
+function EmailAlerts({ setting, onChange, busy, error }) {
+  const [email, setEmail] = useState(setting.email || "");
+  const save = (event) => {
+    event.preventDefault();
+    onChange(setting.on ? { on: false } : { on: true, email: email.trim() });
+  };
   return (
-    <section className="health-card health-email">
-      <div>
-        <h2>Email me about urgent problems</h2>
-        <p className="health-muted">
-          {setting.on
-            ? `On. Emails go to ${setting.email}, once for each new "Act now" problem.`
-            : "Off. When on, your admin account's email address gets one email for each new \"Act now\" problem."}
-        </p>
-      </div>
-      <button type="button" className="health-secondary" disabled={busy} onClick={() => onChange(!setting.on)}>
-        {setting.on ? "Turn off emails" : "Turn on emails"}
-      </button>
+    <section className="health-card" aria-labelledby="health-email">
+      <h2 id="health-email">Email me about urgent problems</h2>
+      <p className="health-muted" role="status">
+        {setting.on
+          ? `On. Emails go to ${setting.email}, once for each new "Act now" problem.`
+          : "Off. Turn it on to get one email for each new \"Act now\" problem. We'll send a test email first."}
+      </p>
+      <form className="health-email" onSubmit={save}>
+        {!setting.on && (
+          <label>
+            Email address
+            <input type="email" required value={email} onChange={(event) => setEmail(event.target.value)} />
+          </label>
+        )}
+        <button type="submit" className="health-secondary" disabled={Boolean(busy)}>
+          {busy === "Saving..." ? busy : setting.on ? "Turn off emails" : "Turn on emails"}
+        </button>
+      </form>
+      {error && <p className="health-error" role="alert">{error}</p>}
     </section>
   );
 }
@@ -103,18 +115,21 @@ function EmailAlerts({ setting, onChange, busy }) {
 function HealthDashboard({ onLoginEnded }) {
   const [report, setReport] = useState(null);
   const [error, setError] = useState("");
+  const [emailError, setEmailError] = useState("");
   const [busy, setBusy] = useState("Loading...");
 
-  const ask = useCallback((...request) => healthRequest(...request).then(
+  // Problems show beside what was pressed: showError says where.
+  const ask = useCallback((path, options, showError = setError) => healthRequest(path, options).then(
     (data) => {
       setReport(data);
       setError("");
+      setEmailError("");
       setBusy("");
       return data;
     },
     (problem) => {
       if (problem instanceof LoginEnded) onLoginEnded();
-      else setError(problem instanceof TypeError ? "Couldn't reach the server. Please try again." : problem.message);
+      else showError(problem instanceof TypeError ? "Couldn't reach the server. Please try again." : problem.message);
       setBusy("");
       return null;
     },
@@ -125,9 +140,9 @@ function HealthDashboard({ onLoginEnded }) {
     return ask("/check", { method: "POST" });
   }, [ask]);
 
-  const setEmails = (on) => {
+  const setEmails = (choice) => {
     setBusy("Saving...");
-    ask("/email-alerts", { method: "PUT", body: JSON.stringify({ on }) });
+    ask("/email-alerts", { method: "PUT", body: JSON.stringify(choice) }, setEmailError);
   };
 
   useEffect(() => {
@@ -164,7 +179,8 @@ function HealthDashboard({ onLoginEnded }) {
           ))}
           <EmailAlerts
             setting={report.email_alerts}
-            busy={Boolean(busy)}
+            busy={busy}
+            error={emailError}
             onChange={setEmails}
           />
           <p className="health-muted health-source">

@@ -181,10 +181,33 @@
 
 .health-email {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin-top: 14px;
 }
+
+.health-email label {
+  display: grid;
+  gap: 6px;
+  flex: 0 1 320px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.health-email input {
+  width: 100%;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #b9b3cf;
+  border-radius: 10px;
+  background: #ffffff;
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+}
+
+.health-email + .health-error { margin-top: 14px; }
 
 .health-error {
   margin: 0;
@@ -201,7 +224,7 @@
 @media (max-width: 640px) {
   .health-card { padding: 18px; }
   .health-summary,
-  .health-email { flex-wrap: wrap; }
+  .health-email label { flex-basis: 100%; }
   .health-summary > div { flex-basis: 60%; }
   .health-page .health-summary button,
   .health-page .health-email button { width: 100%; }
