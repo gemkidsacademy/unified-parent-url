@@ -1,4 +1,6 @@
 """Families and staff use the Gem AI portal in a real browser."""
+import json
+
 from playwright.sync_api import expect
 
 from conftest import EMAIL_CODE
@@ -58,6 +60,52 @@ def test_staff_logins_only_open_their_own_page(open_portal):
     expect(page.get_by_text("Teacher: Tom Teacher")).to_be_visible()
     expect(page.get_by_role("button", name="Social Media")).to_have_count(0)
     expect(page.get_by_role("button", name="Open Chatbot")).to_be_visible()
+
+
+def test_admin_answers_booklet_requests(open_portal):
+    # The chatbot's own backend isn't part of these tests, so it is played here.
+    requests = [
+        {"id": number, "teacher_name": "Tom Teacher", "booklet_name": f"Week {number}.pdf",
+         "status": "pending", "requested_at": "2026-12-24T07:00:00Z",
+         "decided_by": None, "expires_at": None}
+        for number in (1, 2)
+    ]
+    answers = []
+
+    def chatbot_backend(route):
+        request = route.request
+        headers = {"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*"}
+        if request.method == "POST":
+            approve = request.post_data_json["approve"]
+            row = requests[int(request.url.split("/")[-2]) - 1]
+            row.update(status="approved" if approve else "declined", decided_by="Ada Admin",
+                       expires_at="2026-12-31T07:00:00Z" if approve else None)
+            answers.append((row["id"], approve, "authorization" in request.headers))
+        route.fulfill(
+            status=200, headers=headers, content_type="application/json",
+            body=json.dumps({"requests": requests}),
+        )
+
+    # The link in the email opens the requests right after the login.
+    page = open_portal("/admin?open=booklet-requests")
+    page.route("**/booklet-access-requests**", chatbot_backend)
+    page.route("**/booklet-access-requests/**", chatbot_backend)
+    staff_log_in(page, "admin")
+    expect(page.get_by_role("button", name="Chatbot (2)")).to_be_visible()
+    first, second = (page.get_by_role("row", name=f"Week {n}.pdf") for n in (1, 2))
+    first.get_by_role("button", name="Approve").click()
+    expect(first).to_contain_text("Approved by Ada Admin, until 31 Dec 2026")
+    second.get_by_role("button", name="Decline").click()
+    expect(second).to_contain_text("Declined by Ada Admin")
+    assert answers == [(1, True, True), (2, False, True)]
+
+    expect(page.get_by_role("button", name="Chatbot", exact=True)).to_be_visible()
+
+    # Teachers can't reach the page.
+    teacher = open_portal("/teachers?open=booklet-requests")
+    staff_log_in(teacher, "teacher")
+    expect(teacher.get_by_text("Teacher: Tom Teacher")).to_be_visible()
+    expect(teacher.get_by_role("heading", name="Booklet Requests")).to_have_count(0)
 
 
 def test_interview_booking(open_portal):
