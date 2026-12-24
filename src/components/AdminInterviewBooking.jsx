@@ -1320,6 +1320,21 @@ const eventTeacherAllocations = teacherAllocations.filter(
             >
               Visit Exam Management
             </button>
+
+            {interviewAdmin.role === "TEACHER" && (
+              <button
+                type="button"
+                className="exam-management-link"
+                onClick={() =>
+                  window.open(
+                    "https://chatbot.gemkidsacademy.com.au/teacher",
+                    "_blank"
+                  )
+                }
+              >
+                Open Chatbot
+              </button>
+            )}
           </div>
 
           <button

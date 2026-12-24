@@ -49,6 +49,7 @@ def test_staff_logins_only_open_their_own_page(open_portal):
     staff_log_in(page, "admin")
     expect(page.get_by_text("Admin: Ada Admin")).to_be_visible()
     expect(page.get_by_role("button", name="Social Media")).to_be_visible()
+    expect(page.get_by_role("button", name="Open Chatbot")).to_have_count(0)
 
     page = open_portal("/teachers")
     staff_log_in(page, "admin")
@@ -56,6 +57,7 @@ def test_staff_logins_only_open_their_own_page(open_portal):
     staff_log_in(page, "teacher")
     expect(page.get_by_text("Teacher: Tom Teacher")).to_be_visible()
     expect(page.get_by_role("button", name="Social Media")).to_have_count(0)
+    expect(page.get_by_role("button", name="Open Chatbot")).to_be_visible()
 
 
 def test_interview_booking(open_portal):
