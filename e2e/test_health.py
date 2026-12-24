@@ -1,6 +1,5 @@
-"""The health dashboard, for super admins only."""
-import json
-
+"""What super admins see on the portal: the health dashboard and a link to the
+exam site."""
 import pytest
 
 
@@ -32,17 +31,19 @@ def health(main, world, monkeypatch):
     monkeypatch.setattr(main.health_monitor, "fetch_dates", lambda: {"gpt-old": "2020-01-01"})
 
 
-def sign_in(page, username, password):
+def log_in(page, username, password):
     page.get_by_label("Username").fill(username)
     page.get_by_label("Password").fill(password)
-    page.get_by_role("button", name="Sign in").click()
+    page.get_by_role("button", name="Login").click()
 
 
-def test_super_admin_sees_problems_and_turns_on_emails(open_portal, health):
-    page = open_portal("/admin/health")
-    sign_in(page, "boss", "boss-pw")
+@pytest.mark.parametrize("address", ["/admin", "/admin/health"])
+def test_super_admin_sees_problems_and_turns_on_emails(open_portal, health, address):
+    page = open_portal(address)
+    log_in(page, "boss", "boss-pw")
     # Nothing was checked before, so opening the page runs the first check.
     page.get_by_role("heading", name="3 things need action now").wait_for()
+    page.get_by_role("button", name="Open Exam Module").wait_for()
     alerts = page.get_by_role("region", name="What needs attention")
     assert alerts.get_by_role("listitem").count() == 3
     assert "Make a new one." in alerts.inner_text()
@@ -53,24 +54,36 @@ def test_super_admin_sees_problems_and_turns_on_emails(open_portal, health):
     page.reload()
     page.get_by_role("button", name="Turn off emails").wait_for()
 
-    page.get_by_role("button", name="Sign out").click()
+    page.get_by_role("button", name="Logout").click()
     page.get_by_label("Username").wait_for()
+    assert page.evaluate("localStorage.getItem('gemkids_access_token')") is None
 
 
-def test_centre_admin_is_refused_and_keeps_their_own_login(open_portal, health):
-    page = open_portal("/admin")
-    page.get_by_label("Username").fill("admin")
-    page.get_by_label("Password").fill("admin-pw")
-    page.get_by_role("button", name="Login").click()
+def test_centre_admin_cannot_open_the_health_page(open_portal, health):
+    page = open_portal("/admin/health")
+    log_in(page, "admin", "admin-pw")
+    page.get_by_text("cannot log in from this page").wait_for()
+    page.goto(page.url.replace("/health", ""))
+    log_in(page, "admin", "admin-pw")
     page.get_by_text("Admin workspace").wait_for()
-    login = "localStorage.getItem('gemkids_access_token')"
-    before = page.evaluate(login)
-    assert before
+    assert page.get_by_role("heading", name="need action now").count() == 0
 
-    page.goto(page.url.split("/admin")[0] + "/admin/health")
-    sign_in(page, "admin", "admin-pw")
-    page.get_by_text("Only a super admin can open this page.").wait_for()
-    sign_in(page, "boss", "boss-pw")
-    page.get_by_role("heading", name="3 things need action now").wait_for()
-    assert page.evaluate(login) == before
-    assert json.loads(page.evaluate("localStorage.getItem('interviewAdminData')"))["username"] == "admin"
+
+def test_the_exam_site_gets_the_login_only_when_it_asks(open_portal, health):
+    """The exam site is played here: the real one is another repository."""
+    page = open_portal("/admin")
+    log_in(page, "boss", "boss-pw")
+    page.context.route("https://exam.gemkidsacademy.com.au/**", lambda route: route.fulfill(
+        content_type="text/html",
+        body="""<script>
+          onmessage = (e) => { document.title = e.data.type + " " + e.data.token; };
+          opener.postMessage({ type: "gemkids-exam-ready" }, "*");
+        </script>""",
+    ))
+    with page.expect_popup() as opened:
+        page.get_by_role("button", name="Open Exam Module").click()
+    exam = opened.value
+    exam.wait_for_function("document.title.startsWith('gemkids-staff-login')")
+    token = page.evaluate("localStorage.getItem('gemkids_access_token')")
+    assert exam.title() == f"gemkids-staff-login {token}"
+    assert token not in exam.url

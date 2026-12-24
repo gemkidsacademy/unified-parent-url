@@ -1,57 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { GROUPS, HISTORY_DAYS, STATUS, byUrgency, dailyHistory, formatDay, formatMoment, headline } from "./health";
-import { LoginEnded, endHealthLogin, hasHealthLogin, healthRequest, signIn } from "./healthApi";
-import "../InterviewAdminLogin.css";
+import { LoginEnded, healthRequest } from "./healthApi";
 import "./HealthDashboard.css";
 
-// Super admins only: gemai.gemkidsacademy.com.au/admin/health
+// The Health tab of SuperAdminHome.jsx.
 // Backend: health_dashboard.py in gamified_quiz_backend.
-
-const LOGO = "https://gemkidsacademy.com.au/wp-content/uploads/2024/10/cropped-logo-4-1.png";
-
-function SignIn({ message, onDone }) {
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState(message);
-  const [busy, setBusy] = useState(false);
-
-  const submit = async (event) => {
-    event.preventDefault();
-    setBusy(true);
-    setError("");
-    try {
-      await signIn(username.trim(), password);
-      onDone();
-    } catch (problem) {
-      setError(problem instanceof TypeError ? "Couldn't reach the server. Please try again." : problem.message);
-      setBusy(false);
-    }
-  };
-
-  return (
-    <main className="interview-admin-login-page">
-      <section className="interview-admin-login-card">
-        <div className="interview-admin-login-brand">
-          <img src={LOGO} alt="Gem Kids Academy" />
-        </div>
-        <h1 className="health-login-title">Gem AI health</h1>
-        <p className="health-login-note">Sign in with your super admin login, the one you use on the exam site.</p>
-        <form onSubmit={submit}>
-          <label>
-            Username
-            <input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" required />
-          </label>
-          <label>
-            Password
-            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
-          </label>
-          {error && <p className="interview-admin-login-error" role="alert">{error}</p>}
-          <button type="submit" disabled={busy}>{busy ? "Signing in..." : "Sign in"}</button>
-        </form>
-      </section>
-    </main>
-  );
-}
 
 function StatusBadge({ status }) {
   return (
@@ -147,7 +100,7 @@ function EmailAlerts({ setting, onChange, busy }) {
   );
 }
 
-function Report({ onEnd }) {
+function HealthDashboard({ onLoginEnded }) {
   const [report, setReport] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("Loading...");
@@ -160,12 +113,12 @@ function Report({ onEnd }) {
       return data;
     },
     (problem) => {
-      if (problem instanceof LoginEnded) onEnd(problem.message);
+      if (problem instanceof LoginEnded) onLoginEnded();
       else setError(problem instanceof TypeError ? "Couldn't reach the server. Please try again." : problem.message);
       setBusy("");
       return null;
     },
-  ), [onEnd]);
+  ), [onLoginEnded]);
 
   const checkNow = useCallback(() => {
     setBusy("Checking...");
@@ -188,64 +141,42 @@ function Report({ onEnd }) {
 
   return (
     <div className="health-page">
-      <header className="health-header">
+      <section className={`health-card health-summary health-${summary?.status || "none"}`} aria-live="polite">
+        <span className="health-icon" aria-hidden="true">{summary ? STATUS[summary.status].icon : "…"}</span>
         <div>
-          <img src={LOGO} alt="Gem Kids Academy" />
-          <h1>Gem AI health</h1>
-          <button type="button" onClick={() => onEnd("")}>Sign out</button>
+          <h2>{summary ? summary.title : busy ? "Checking Gem AI" : "Not checked yet"}</h2>
+          <p>
+            {summary
+              ? `${summary.note} Last checked ${formatMoment(report.ran_at)}. It checks itself every 6 hours.`
+              : "The first check takes up to a minute."}
+          </p>
         </div>
-      </header>
-      <main>
-        <section className={`health-card health-summary health-${summary?.status || "none"}`} aria-live="polite">
-          <span className="health-icon" aria-hidden="true">{summary ? STATUS[summary.status].icon : "…"}</span>
-          <div>
-            <h2>{summary ? summary.title : busy ? "Checking Gem AI" : "Not checked yet"}</h2>
-            <p>
-              {summary
-                ? `${summary.note} Last checked ${formatMoment(report.ran_at)}. It checks itself every 6 hours.`
-                : "The first check takes up to a minute."}
-            </p>
-          </div>
-          <button type="button" className="health-primary" disabled={Boolean(busy)} onClick={checkNow}>
-            {busy || "Check now"}
-          </button>
-        </section>
-        {error && <p className="health-error" role="alert">{error}</p>}
-        {summary && (
-          <>
-            <Alerts alerts={report.alerts.map((id) => checks.find((check) => check.id === id))} />
-            {GROUPS.map((group) => (
-              <Group key={group.id} group={group} history={report.history} checks={checks.filter((c) => c.group === group.id)} />
-            ))}
-            <EmailAlerts
-              setting={report.email_alerts}
-              busy={Boolean(busy)}
-              onChange={setEmails}
-            />
-            <p className="health-muted health-source">
-              AI switch-off dates come from <a href={list.url} target="_blank" rel="noreferrer">OpenAI's own list</a>
-              {list.read_now
-                ? ", read during the last check."
-                : `. It couldn't be read during the last check, so these dates are from ${formatDay(list.read_at.slice(0, 10))}.`}
-            </p>
-          </>
-        )}
-      </main>
+        <button type="button" className="health-primary" disabled={Boolean(busy)} onClick={checkNow}>
+          {busy || "Check now"}
+        </button>
+      </section>
+      {error && <p className="health-error" role="alert">{error}</p>}
+      {summary && (
+        <>
+          <Alerts alerts={report.alerts.map((id) => checks.find((check) => check.id === id))} />
+          {GROUPS.map((group) => (
+            <Group key={group.id} group={group} history={report.history} checks={checks.filter((c) => c.group === group.id)} />
+          ))}
+          <EmailAlerts
+            setting={report.email_alerts}
+            busy={Boolean(busy)}
+            onChange={setEmails}
+          />
+          <p className="health-muted health-source">
+            AI switch-off dates come from <a href={list.url} target="_blank" rel="noreferrer">OpenAI's own list</a>
+            {list.read_now
+              ? ", read during the last check."
+              : `. It couldn't be read during the last check, so these dates are from ${formatDay(list.read_at.slice(0, 10))}.`}
+          </p>
+        </>
+      )}
     </div>
   );
-}
-
-function HealthDashboard() {
-  const [signedIn, setSignedIn] = useState(hasHealthLogin);
-  const [message, setMessage] = useState("");
-
-  const end = useCallback((words) => {
-    endHealthLogin();
-    setMessage(words);
-    setSignedIn(false);
-  }, []);
-
-  return signedIn ? <Report onEnd={end} /> : <SignIn message={message} onDone={() => setSignedIn(true)} />;
 }
 
 export default HealthDashboard;

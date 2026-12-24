@@ -2,7 +2,7 @@ import { useState } from "react";
 import { API_BASE_URL } from "../config/api";
 import "./InterviewAdminLogin.css";
 
-function InterviewAdminLogin({ onLoginSuccess, expectedRole }) {
+function InterviewAdminLogin({ onLoginSuccess, allowedRoles }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -36,12 +36,7 @@ function InterviewAdminLogin({ onLoginSuccess, expectedRole }) {
         return;
       }
 
-      if (!["CENTER_ADMIN", "TEACHER"].includes(interviewAdmin?.role)) {
-        setError("Only center administrators and teachers can access this page.");
-        return;
-      }
-
-      if (interviewAdmin?.role !== expectedRole) {
+      if (!allowedRoles.includes(interviewAdmin?.role)) {
         setError("This account type cannot log in from this page.");
         return;
       }
