@@ -1,6 +1,9 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import "./AcademyBookings.css";
-import { groupClasses, missingChoice, plural, savedMessage } from "./reviewClasses";
+import { loadBookletFolders } from "./bookletFolders";
+import {
+    NO_PROGRAM, clearedMessage, groupClasses, missingChoice, missingFolders, plural, savedMessage,
+} from "./reviewClasses";
 
 const server = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
 
@@ -26,12 +29,16 @@ function Picker({ label, options, chosen, onChange }) {
     );
 }
 
-function ClassRow({ item, review, onChange }) {
+function programName(program) {
+    return program === NO_PROGRAM ? "No program" : program;
+}
+
+function ClassRow({ item, review, folderNote, onChange }) {
     const missing = missingChoice(item);
     const [open, setOpen] = useState(Boolean(missing));
     const change = (changes) => onChange(item.name, changes);
     const summary = item.weekly
-        ? [item.program, item.years.join(", "), item.days.join(", ")].filter(Boolean).join(" · ")
+        ? [programName(item.program), item.years.join(", "), item.days.join(", ")].filter(Boolean).join(" · ")
         : item.skip_reason || "Left out";
 
     return (
@@ -47,6 +54,7 @@ function ClassRow({ item, review, onChange }) {
                         {plural(item.students, "student")}
                         {item.grades.length > 0 && ` (${item.grades.join(", ")})`}
                     </p>
+                    {folderNote && <p className="ab-folder">{folderNote}</p>}
                 </div>
                 <button type="button" className="ab-link" onClick={() => setOpen(!open)}>
                     {open ? "Close" : "Change"}
@@ -69,6 +77,7 @@ function ClassRow({ item, review, onChange }) {
                                 <select value={item.program} onChange={(e) => change({ program: e.target.value })}>
                                     <option value="">Choose a program</option>
                                     {review.programs.map((name) => <option key={name}>{name}</option>)}
+                                    <option value={NO_PROGRAM}>No program (no quizzes or booklets)</option>
                                 </select>
                             </label>
                             <Picker label="Years" options={review.years} chosen={item.years}
@@ -83,16 +92,96 @@ function ClassRow({ item, review, onChange }) {
     );
 }
 
+function CurrentLists({ classes, busy, onClear }) {
+    const [confirming, setConfirming] = useState(false);
+    if (!classes?.length) return null;
+    const count = classes.reduce((total, item) => total + item.students.length, 0);
+
+    return (
+        <details className="ab-current">
+            <summary>
+                Saved now: {plural(classes.length, "class", "classes")}, {plural(count, "enrolment")}
+            </summary>
+            <ul>
+                {classes.map((item) => (
+                    <li key={item.id} className="ab-class">
+                        <strong>{item.name}</strong>
+                        <p className="ab-small">{item.students.map((student) => student.name).join(", ")}</p>
+                    </li>
+                ))}
+            </ul>
+            {confirming ? (
+                <div role="group" aria-label="Clear class lists" className="ab-error">
+                    <p>
+                        This deletes these class lists and your saved answers. Student logins, topics and
+                        quizzes stay. You can upload the export again afterwards.
+                    </p>
+                    <button type="button" className="ab-danger" disabled={busy}
+                        onClick={() => { setConfirming(false); onClear(); }}>
+                        Yes, clear them
+                    </button>
+                    <button type="button" className="ab-link" onClick={() => setConfirming(false)}>Keep them</button>
+                </div>
+            ) : (
+                <button type="button" className="ab-danger" disabled={busy} onClick={() => setConfirming(true)}>
+                    Clear and start again
+                </button>
+            )}
+        </details>
+    );
+}
+
 export default function AcademyBookings({ loggedInUser, selectedTerm, onBack }) {
     const [file, setFile] = useState(null);
     const [review, setReview] = useState(null);
     const [result, setResult] = useState(null);
     const [error, setError] = useState("");
     const [busy, setBusy] = useState(false);
+    const [cleared, setCleared] = useState(null);
+    const [current, setCurrent] = useState([]);
+    const [folders, setFolders] = useState(null);
+    const [foldersFailed, setFoldersFailed] = useState(false);
+    const center = loggedInUser.center_code;
+
+    const loadCurrent = useCallback(async () => {
+        try {
+            const res = await fetch(`${server}/academy-bookings/classes?center_code=${encodeURIComponent(center)}`);
+            if (res.ok) setCurrent((await res.json()).classes);
+        } catch {
+            // Only a summary: uploading still works without it.
+        }
+    }, [center]);
+
+    useEffect(() => {
+        loadCurrent();
+        loadBookletFolders().then(setFolders, () => setFoldersFailed(true));
+    }, [loadCurrent]);
+
+    const clear = async () => {
+        setBusy(true);
+        setError("");
+        setReview(null);
+        setResult(null);
+        setFile(null);
+        try {
+            const res = await fetch(`${server}/academy-bookings/clear`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ center_code: center }),
+            });
+            if (!res.ok) throw new Error(res.status);
+            setCleared(await res.json());
+            await loadCurrent();
+        } catch {
+            setError("The class lists could not be cleared. Please try again.");
+        } finally {
+            setBusy(false);
+        }
+    };
 
     const send = async (step, chosenFile, classes) => {
         const form = new FormData();
-        form.append("center_code", loggedInUser.center_code);
+        form.append("center_code", center);
         form.append("term_id", String(selectedTerm.id));
         if (classes) form.append("classes", JSON.stringify(classes));
         form.append("file", chosenFile);
@@ -115,6 +204,7 @@ export default function AcademyBookings({ loggedInUser, selectedTerm, onBack }) 
         setFile(chosenFile);
         setReview(null);
         setResult(null);
+        setCleared(null);
         setError("");
         if (!chosenFile) return;
         const data = await send("preview", chosenFile);
@@ -138,6 +228,7 @@ export default function AcademyBookings({ loggedInUser, selectedTerm, onBack }) 
         if (data) {
             setResult(data);
             setReview(null);
+            loadCurrent();
         }
     };
 
@@ -149,7 +240,8 @@ export default function AcademyBookings({ loggedInUser, selectedTerm, onBack }) 
             <p className="ab-small">{note}</p>
             <ul>
                 {classes.map((item) => (
-                    <ClassRow key={item.name} item={item} review={review} onChange={change} />
+                    <ClassRow key={item.name} item={item} review={review} onChange={change}
+                        folderNote={missingFolders(item, folders, selectedTerm.term_name)} />
                 ))}
             </ul>
         </section>
@@ -167,8 +259,10 @@ export default function AcademyBookings({ loggedInUser, selectedTerm, onBack }) 
             <label className="ab-file">
                 Enrolments export (Excel or CSV)
                 <input type="file" accept=".xlsx,.csv" disabled={busy}
+                    onClick={(e) => { e.target.value = ""; }}
                     onChange={(e) => choose(e.target.files[0] || null)} />
             </label>
+            <CurrentLists classes={current} busy={busy} onClear={clear} />
 
             {busy && <p role="status">Working on it…</p>}
             {error && <p role="alert" className="ab-error">{error}</p>}
@@ -178,9 +272,32 @@ export default function AcademyBookings({ loggedInUser, selectedTerm, onBack }) 
                     {savedMessage(result).map((line) => <p key={line}>{line}</p>)}
                 </div>
             )}
+            {cleared && (
+                <div role="status" className="ab-done">
+                    {clearedMessage(cleared).map((line) => <p key={line}>{line}</p>)}
+                </div>
+            )}
+            {result?.logins_that_differ.length > 0 && (
+                <details className="ab-note">
+                    <summary>
+                        {plural(result.logins_that_differ.length, "student login")} with another program, year or day
+                    </summary>
+                    <p>Chatbot booklets and quizzes follow the login, so please correct these in Exam Management.</p>
+                    <ul>
+                        {result.logins_that_differ.map((item) => (
+                            <li key={item.name + item.login}>
+                                <strong>{item.name}</strong>: login says {item.login}, class is {item.class}
+                            </li>
+                        ))}
+                    </ul>
+                </details>
+            )}
 
             {review && (
                 <>
+                    {foldersFailed && (
+                        <p className="ab-note">The chatbot&apos;s booklet folders could not be checked just now.</p>
+                    )}
                     {review.leaving > 0 && (
                         <p className={review.leaving * 2 > review.enrolled_now ? "ab-error" : "ab-note"}>
                             {review.leaving} of the {plural(review.enrolled_now, "current enrolment")} are
