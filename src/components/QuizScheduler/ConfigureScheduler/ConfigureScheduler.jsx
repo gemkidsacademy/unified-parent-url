@@ -22,15 +22,7 @@ export default function ConfigureScheduler({
 
     const [selectedDay, setSelectedDay] = useState("");
 
-    const [days, setDays] = useState({
-        monday: true,
-        tuesday: true,
-        wednesday: false,
-        thursday: false,
-        friday: false,
-        saturday: false,
-        sunday: false,
-    });
+    const [classDays, setClassDays] = useState([]);
     useEffect(() => {
 
     if (!runDate) return;
@@ -71,29 +63,15 @@ export default function ConfigureScheduler({
                 setRunDate(centerNow(data.center_time_zone).date);
             }
 
+            if (res.ok) {
+                setClassDays(data.class_days || []);
+            }
+
             if (res.ok && data.configuration) {
 
                 setEnabled(data.configuration.scheduler_enabled);
 
                 setRunTime(data.configuration.run_time);
-
-                setDays({
-
-                    monday: data.configuration.monday,
-
-                    tuesday: data.configuration.tuesday,
-
-                    wednesday: data.configuration.wednesday,
-
-                    thursday: data.configuration.thursday,
-
-                    friday: data.configuration.friday,
-
-                    saturday: data.configuration.saturday,
-
-                    sunday: data.configuration.sunday,
-
-                });
 
             }
 
@@ -141,18 +119,6 @@ export default function ConfigureScheduler({
     }
 };
 
-    const toggleDay = (day) => {
-
-        setDays({
-
-            ...days,
-
-            [day]: !days[day],
-
-        });
-
-    };
-
     const handleSave = async () => {
     if (isSavingConfiguration) return;
 
@@ -171,13 +137,6 @@ export default function ConfigureScheduler({
                     scheduler_enabled: enabled,
                     run_time: runTime,
                     timezone: timeZone || DEFAULT_TIME_ZONE,
-                    monday: days.monday,
-                    tuesday: days.tuesday,
-                    wednesday: days.wednesday,
-                    thursday: days.thursday,
-                    friday: days.friday,
-                    saturday: days.saturday,
-                    sunday: days.sunday,
                 }),
             }
         );
@@ -270,7 +229,7 @@ export default function ConfigureScheduler({
 
             </div>
 
-            <div className="form-group days">
+            <div className="form-group">
 
                 <label>
 
@@ -278,35 +237,20 @@ export default function ConfigureScheduler({
 
                 </label>
 
-                <div className="day-list">
+                <div className="readonly-box">
 
-                    {Object.keys(days).map((day) => (
-
-                        <label
-                            key={day}
-                            className="day-item"
-                        >
-
-                            <input
-
-                                type="checkbox"
-
-                                checked={days[day]}
-
-                                onChange={() =>
-                                    toggleDay(day)
-                                }
-
-                            />
-
-                            {day.charAt(0).toUpperCase() +
-                                day.slice(1)}
-
-                        </label>
-
-                    ))}
+                    {classDays.length > 0
+                        ? classDays.join(", ")
+                        : "No classes in the active term yet"}
 
                 </div>
+
+                <p>
+
+                    Read from your class list. Add or change a class and
+                    its quizzes follow.
+
+                </p>
 
             </div>
             <div
