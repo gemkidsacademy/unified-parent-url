@@ -563,6 +563,27 @@ export default function AdminGamifiedQuiz({ interviewAdmin }) {
                                                             ))}
                                                         </select>
                                                     </div>
+
+                                                    <div className="quiz-edit-field">
+                                                        <label
+                                                            className="quiz-edit-label"
+                                                            htmlFor={`question-explanation-${questionIndex}`}
+                                                        >
+                                                            Explanation (students see it after the quiz)
+                                                        </label>
+                                                        <textarea
+                                                            id={`question-explanation-${questionIndex}`}
+                                                            className="quiz-edit-textarea"
+                                                            value={question.explanation || ""}
+                                                            onChange={(event) =>
+                                                                updateEditableQuestionField(
+                                                                    questionIndex,
+                                                                    "explanation",
+                                                                    event.target.value
+                                                                )
+                                                            }
+                                                        />
+                                                    </div>
                                                 </div>
                                             </div>
                                         </article>
@@ -624,6 +645,11 @@ export default function AdminGamifiedQuiz({ interviewAdmin }) {
                                                 <p>
                                                     <strong>Correct Answer:</strong> {question.answer}
                                                 </p>
+                                                {question.explanation && (
+                                                    <p>
+                                                        <strong>Explanation:</strong> {question.explanation}
+                                                    </p>
+                                                )}
                                             </div>
                                         </article>
                                     ))}

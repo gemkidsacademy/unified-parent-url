@@ -1,0 +1,81 @@
+"""A student's family takes the weekly quiz, and staff look after it."""
+import pytest
+from playwright.sync_api import expect
+
+from test_portal import parent_logs_in, staff_log_in
+
+QUESTIONS = [
+    {"category": "Sums", "prompt": f"What is {n} + 100?",
+     "options": [f"A) {n + 99}", f"B) {n + 100}", f"C) {n + 101}", f"D) {n}"],
+     "answer": f"B) {n + 100}", "explanation": f"Add the hundred to {n}: {n} + 100 = {n + 100}."}
+    for n in range(1, 6)
+]
+
+
+@pytest.fixture
+def quiz(world, main):
+    """This week's quiz for the class of Amy and Ben."""
+    db = main.SessionLocal()
+    term = db.query(main.AcademicTerm).one()
+    chosen = dict(
+        center_code="SYD", term_id=term.id, term_name=term.term_name,
+        category="selective", class_year="Year 5", class_day="Saturday",
+    )
+    db.add(main.ClassConfiguration(**chosen))
+    db.add(main.GeneratedGamifiedQuiz(
+        **chosen, session=2, activity_type="Mini Quiz", topic="Sums",
+        quiz_json={"quiz_title": "Hundreds", "instructions": "Add.", "questions": QUESTIONS},
+    ))
+    db.commit()
+    db.close()
+
+
+def test_the_quiz_shows_answers_and_reasons_only_at_the_end(open_portal, quiz):
+    page = open_portal()
+    replies = []
+    parent_logs_in(page, "amy@example.com")
+    with page.context.expect_page() as opened:
+        page.get_by_role("button", name="Start Quiz").click()
+    page = opened.value
+    page.on("response", lambda r: "quiz" in r.url and r.request.method == "POST"
+            and replies.append(r.text()))
+
+    for n in range(1, 6):
+        expect(page.locator(".message.bot", has_text=f"What is {n} + 100?")).to_be_visible()
+        assert not any("Add the hundred" in text for text in replies)
+        chosen = f"A) {n + 99}" if n == 2 else f"B) {n + 100}"
+        page.get_by_role("button", name=chosen).click()
+
+    expect(page.get_by_text("Quiz completed! Your score: 4/5")).to_be_visible()
+    cards = page.locator(".review-card")
+    expect(cards).to_have_count(5)
+    expect(cards.nth(1)).to_contain_text("Incorrect")
+    expect(cards.nth(1)).to_contain_text("B) 102")
+    expect(cards.nth(1)).to_contain_text("Add the hundred to 2: 2 + 100 = 102.")
+
+    page.reload()  # the review can be read again
+    expect(page.get_by_text("Your score: 4/5")).to_be_visible()
+    expect(cards.nth(4)).to_contain_text("5 + 100 = 105.")
+
+
+def test_staff_can_correct_an_explanation(open_portal, quiz, main):
+    page = open_portal("/admin")
+    staff_log_in(page, "admin")
+    page.get_by_role("button", name="Gamified Quiz").click()
+    page.get_by_role("heading", name="Manage Quiz").click()
+    page.get_by_label("Category").select_option("selective")
+    page.get_by_label("Class Year").select_option("Year 5")
+    page.get_by_label("Class Day").select_option("Saturday")
+    page.get_by_role("button", name="Load Quiz").click()
+    expect(page.get_by_text("Explanation: Add the hundred to 1")).to_be_visible()
+
+    page.get_by_role("button", name="Edit Quiz").click()
+    page.get_by_label("Explanation").first.fill("One hundred and one more.")
+    page.get_by_role("button", name="Save Changes").click()
+    expect(page.get_by_text("Explanation: One hundred and one more.")).to_be_visible()
+
+    db = main.SessionLocal()
+    saved = db.query(main.GeneratedGamifiedQuiz).one().quiz_json["questions"]
+    db.close()
+    assert saved[0]["explanation"] == "One hundred and one more."
+    assert saved[1:] == QUESTIONS[1:]

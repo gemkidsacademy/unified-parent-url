@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import "./DemoChatbot.css";
+import { API_BASE_URL } from "../config/api";
 
 export default function ChatbotGamifiedQuiz({
     parentData,
@@ -56,8 +57,7 @@ export default function ChatbotGamifiedQuiz({
   // ------------------ State ------------------
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
-  const server =
-    "https://web-production-481a5.up.railway.app";
+  const server = API_BASE_URL;
     console.log(
       "[GAMIFIED DEBUG] Quiz backend server:",
       server
@@ -755,6 +755,15 @@ export default function ChatbotGamifiedQuiz({
                           {item.correct_answer}
                         </span>
                       </div>
+
+                      {item.explanation && (
+                        <div className="review-answer">
+                          <span className="review-answer-label">Why</span>
+                          <span className="review-answer-value">
+                            {item.explanation}
+                          </span>
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>
