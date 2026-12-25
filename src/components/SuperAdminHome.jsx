@@ -1,9 +1,12 @@
+import { useState } from "react";
 import HealthDashboard from "./Health/HealthDashboard";
+import CentreTopics from "./WeeklyTopics/CentreTopics";
 import { openExamSite } from "../openSignedIn";
 import "./AdminInterviewBooking.css";
 
 // What a super admin sees at /admin. Centre admins see AdminInterviewBooking.
 function SuperAdminHome({ admin, onLogout }) {
+  const [tab, setTab] = useState("Health");
   return (
     <div className="admin-interview-page">
       <header className="admin-interview-header">
@@ -27,10 +30,15 @@ function SuperAdminHome({ admin, onLogout }) {
         </div>
       </header>
       <nav className="admin-tabs" aria-label="Super admin sections">
-        <button type="button" className="admin-tab active" aria-current="page">Health</button>
+        {["Health", "Weekly topics"].map((name) => (
+          <button key={name} type="button" className={name === tab ? "admin-tab active" : "admin-tab"}
+            aria-current={name === tab ? "page" : undefined} onClick={() => setTab(name)}>
+            {name}
+          </button>
+        ))}
       </nav>
       <main className="admin-interview-main">
-        <HealthDashboard onLoginEnded={onLogout} />
+        {tab === "Health" ? <HealthDashboard onLoginEnded={onLogout} /> : <CentreTopics />}
       </main>
     </div>
   );
