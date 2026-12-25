@@ -1,0 +1,35 @@
+.weekly-topics { max-width: 1200px; margin: auto; padding: 20px; color: #222; text-align: left; }
+.weekly-topics p { line-height: 1.6; color: #555; }
+.weekly-topics h3 { margin: 0 0 4px; }
+.wt-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; margin: 20px 0 32px; align-items: start; }
+.wt-panel { border: 1px solid #ddd; border-radius: 12px; padding: 20px; background: white; }
+.wt-panel .card-btn { margin-top: 14px; }
+.weekly-topics .card-btn:disabled { opacity: .5; cursor: not-allowed; }
+.wt-field { display: grid; gap: 6px; font-weight: 600; margin: 12px 0; max-width: 420px; }
+.wt-field select, .wt-field input { padding: 8px; font-size: 15px; max-width: 100%; }
+.wt-centre { margin: 0 auto 8px; padding: 0 20px; max-width: 1160px; }
+.wt-centre select { max-width: 420px; }
+.weekly-topics label.wt-check { display: flex; gap: 8px; align-items: center; margin: 6px 0; }
+.weekly-topics input[type="checkbox"] { width: auto; margin: 0; flex: none; }
+.weekly-topics .wt-error { color: #9f1239; background: #fff1f2; border-radius: 8px; padding: 12px 16px; white-space: pre-line; }
+.wt-note { background: #fff8e6; border-radius: 8px; padding: 12px 16px; }
+.wt-done { background: #ecfdf3; border-radius: 8px; padding: 12px 16px; }
+.wt-note p, .wt-done p { margin: 6px 0 0; }
+.wt-note ul { margin: 8px 0 0; padding-left: 18px; }
+.wt-confirm { display: flex; gap: 20px; align-items: center; justify-content: space-between; background: #fff8e6; border-radius: 8px; padding: 12px 16px; margin: 12px 0; }
+.wt-confirm p { margin: 0; }
+.wt-confirm .card-btn { flex: none; }
+.wt-scroll { overflow-x: auto; border: 1px solid #ddd; border-radius: 10px; margin-top: 14px; }
+.wt-scroll table { border-collapse: separate; border-spacing: 0; width: 100%; background: white; }
+.wt-scroll th, .wt-scroll td { border-bottom: 1px solid #eee; border-right: 1px solid #eee; vertical-align: top; text-align: left; font-size: 14px; }
+.wt-scroll td { min-width: 170px; padding: 0; }
+.wt-scroll th { padding: 10px 12px; background: #f7f5fc; color: #222; }
+.wt-scroll th:first-child { position: sticky; left: 0; min-width: 150px; z-index: 1; }
+.wt-scroll th span { display: block; font-weight: 400; color: #666; }
+.wt-scroll .wt-waiting { background: #fff8d6; }
+.wt-topic { display: block; width: 100%; min-height: 44px; padding: 10px 12px; border: none; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.wt-topic:hover, .wt-topic:focus-visible { background: #eef4ff; }
+.wt-empty { color: #757575; }
+.wt-edit { padding: 8px; min-width: 220px; }
+.wt-edit textarea { width: 100%; box-sizing: border-box; font: inherit; }
+.wt-link { background: none; border: none; color: #1d5fc4; font-weight: 600; cursor: pointer; padding: 8px; }

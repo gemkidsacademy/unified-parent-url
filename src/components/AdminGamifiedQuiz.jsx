@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import Dashboard from "./Dashboard";
 import AcademicTerm from "./AcademicTerm/AcademicTerm";
 import ClassConfiguration from "./ClassConfiguration/ClassConfiguration";
-import SessionTopicsImport from "./SessionTopicsImport/SessionTopicsImport";
+import WeeklyTopics from "./WeeklyTopics/WeeklyTopics";
 import ActivityTypes from "./ActivityTypes/ActivityTypes";
 import QuizScheduler from "./QuizScheduler/QuizScheduler";
 import SchedulerRuns from "./SchedulerRuns/SchedulerRuns";
@@ -241,7 +241,7 @@ export default function AdminGamifiedQuiz({ interviewAdmin }) {
     }
     if (activeSection === "sessionTopics") {
     return (
-        <SessionTopicsImport
+        <WeeklyTopics
         loggedInUser={interviewAdmin}
         onBack={() => setActiveSection(null)}
         />
@@ -888,9 +888,9 @@ export default function AdminGamifiedQuiz({ interviewAdmin }) {
                 </div>
 
                 <div className="gamified-dashboard-content">
-                    <h2>Session Topics</h2>
+                    <h2>Weekly Topics</h2>
                     <p>
-                        Import and manage session topics for the Gamified Quiz system.
+                        Upload, copy, review and confirm what each class learns each week.
                     </p>
                 </div>
 
