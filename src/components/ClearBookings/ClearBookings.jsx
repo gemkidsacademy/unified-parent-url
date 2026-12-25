@@ -3,14 +3,20 @@ import CentrePicker from "../WeeklyTopics/CentrePicker";
 import { getJson, postJson } from "../WeeklyTopics/topicsApi";
 import "./ClearBookings.css";
 
+// "takes" is what the server deletes along with a kind.
 const KINDS = [
-    ["interviews", "interview booking", "Interview bookings"],
-    ["homework", "homework support answer", "Homework support answers"],
+    { kind: "events", one: "interview event", label: "Interview events", takes: ["hours", "interviews"],
+        note: "Also deletes their teacher hours, class allocations, invitations and bookings." },
+    { kind: "hours", one: "set of teacher interview hours", many: "sets of teacher interview hours",
+        label: "Teacher interview hours", takes: ["interviews"], note: "Also deletes the interview bookings." },
+    { kind: "interviews", one: "interview booking", label: "Interview bookings", takes: [] },
+    { kind: "homework", one: "homework support answer", label: "Homework support answers", takes: [] },
 ];
 
-const inWords = (counts, kinds) => kinds
-    .map(([kind, one]) => `${counts[kind]} ${one}${counts[kind] === 1 ? "" : "s"}`)
-    .join(" and ");
+const inWords = (counts, kinds) => new Intl.ListFormat("en-AU").format(
+    kinds.filter(({ kind }) => counts[kind])
+        .map(({ kind, one, many }) => `${counts[kind]} ${counts[kind] === 1 ? one : many || `${one}s`}`)
+);
 
 function CentreBookings({ centre }) {
     const [counts, setCounts] = useState(null);
@@ -20,7 +26,8 @@ function CentreBookings({ centre }) {
     const [cleared, setCleared] = useState("");
     const [error, setError] = useState("");
     const code = centre.center_code;
-    const kinds = KINDS.filter(([kind]) => chosen.includes(kind));
+    const taken = KINDS.filter(({ kind }) => chosen.includes(kind)).flatMap(({ takes }) => takes);
+    const kinds = KINDS.filter(({ kind }) => chosen.includes(kind) || taken.includes(kind));
 
     useEffect(() => {
         getJson(`/bookings/count?center_code=${encodeURIComponent(code)}`)
@@ -41,7 +48,7 @@ function CentreBookings({ centre }) {
                 center_code: code, ...Object.fromEntries(chosen.map((kind) => [kind, true])),
             });
             setCleared(`Deleted ${inWords(result, kinds)} for ${centre.center_name}.`);
-            setCounts({ ...counts, ...Object.fromEntries(chosen.map((kind) => [kind, 0])) });
+            setCounts({ ...counts, ...Object.fromEntries(kinds.map(({ kind }) => [kind, 0])) });
             setChosen([]);
         } catch (e) {
             setError(e.message);
@@ -57,12 +64,16 @@ function CentreBookings({ centre }) {
             {counts && (
                 <fieldset disabled={busy}>
                     <legend>What to clear</legend>
-                    {KINDS.map(([kind, , label]) => (
-                        <label key={kind} className="cb-choice">
-                            <input type="checkbox" checked={chosen.includes(kind)} disabled={!counts[kind]}
-                                onChange={(e) => choose(kind, e.target.checked)} />
-                            {label} ({counts[kind]})
-                        </label>
+                    {KINDS.map(({ kind, label, note }) => (
+                        <div key={kind} className="cb-choice">
+                            <label>
+                                <input type="checkbox" checked={chosen.includes(kind) || taken.includes(kind)}
+                                    disabled={!counts[kind] || taken.includes(kind)}
+                                    onChange={(e) => choose(kind, e.target.checked)} />
+                                {label} ({counts[kind]})
+                            </label>
+                            {note && <small>{note}</small>}
+                        </div>
                     ))}
                 </fieldset>
             )}
@@ -94,8 +105,8 @@ export default function ClearBookings() {
         <section className="clear-bookings">
             <h2>Clear bookings</h2>
             <p>
-                Use this after testing, before a term starts. Interview events, teacher hours, homework weeks,
-                students and logins stay, so families can book again.
+                Use this after testing, before a term starts. Homework weeks and times, students, teachers and
+                logins always stay.
             </p>
             <CentrePicker onChoose={setCentre} />
             {centre && <CentreBookings key={centre.center_code} centre={centre} />}

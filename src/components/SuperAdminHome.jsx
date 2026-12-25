@@ -2,6 +2,7 @@ import { useState } from "react";
 import HealthDashboard from "./Health/HealthDashboard";
 import ClearBookings from "./ClearBookings/ClearBookings";
 import CentreTopics from "./WeeklyTopics/CentreTopics";
+import HeadOfficeTraining from "./Training/HeadOfficeTraining";
 import { openExamSite } from "../openSignedIn";
 import "./AdminInterviewBooking.css";
 
@@ -31,7 +32,7 @@ function SuperAdminHome({ admin, onLogout }) {
         </div>
       </header>
       <nav className="admin-tabs" aria-label="Super admin sections">
-        {["Health", "Weekly topics", "Clear bookings"].map((name) => (
+        {["Health", "Weekly topics", "Teacher training", "Clear bookings"].map((name) => (
           <button key={name} type="button" className={name === tab ? "admin-tab active" : "admin-tab"}
             aria-current={name === tab ? "page" : undefined} onClick={() => setTab(name)}>
             {name}
@@ -41,6 +42,7 @@ function SuperAdminHome({ admin, onLogout }) {
       <main className="admin-interview-main">
         {tab === "Health" && <HealthDashboard onLoginEnded={onLogout} />}
         {tab === "Weekly topics" && <CentreTopics />}
+        {tab === "Teacher training" && <HeadOfficeTraining />}
         {tab === "Clear bookings" && <ClearBookings />}
       </main>
     </div>

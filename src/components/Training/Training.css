@@ -1,0 +1,68 @@
+.training { max-width: 1080px; margin: auto; text-align: left; color: #29234f; line-height: 1.55; }
+.training h2 { margin: 0 0 8px; }
+.training h3 { margin: 28px 0 10px; }
+.training p { margin: 0 0 12px; max-width: 70ch; color: #4d4668; }
+.training ul, .training ol { margin: 0 0 12px; padding-left: 22px; }
+.training li { margin-bottom: 6px; }
+.training .card-btn { min-height: 44px; }
+.training .card-btn:disabled { opacity: .5; cursor: not-allowed; }
+.training fieldset { min-width: 0; margin: 0 0 16px; }
+.training fieldset:not(.tr-card) { border: none; padding: 0; }
+.training legend { font-weight: 700; padding: 0 4px 0 0; }
+.tr-read { max-width: 780px; }
+.tr-card { background: #fff; border: 1px solid #ddd8f0; border-radius: 14px; padding: 18px; margin-bottom: 14px; }
+.training .tr-card > h3 { margin-top: 0; }
+.tr-card > summary, .tr-table summary { cursor: pointer; }
+.tr-card[open] > summary { margin-bottom: 12px; }
+.tr-top { display: grid; grid-template-columns: 3fr 2fr; gap: 16px; }
+.training progress { display: block; width: 100%; height: 12px; margin: 10px 0 16px; appearance: none; border: none; border-radius: 9px; overflow: hidden; background: #ddd8f0; }
+.training progress::-webkit-progress-bar { background: #ddd8f0; }
+.training progress::-webkit-progress-value { background: #ee7d1a; }
+.training progress::-moz-progress-bar { background: #ee7d1a; }
+.tr-module { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 56px; margin-bottom: 10px; padding: 12px 16px; background: #fff; border: 1px solid #ddd8f0; border-radius: 14px; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.tr-module:hover:not(:disabled) { border-color: #5a2fa8; }
+.tr-module:disabled { cursor: default; }
+.tr-about { flex: 1; min-width: 0; color: #4d4668; }
+.tr-about strong { display: block; color: #29234f; }
+.tr-dot { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 2px solid #ddd8f0; font-weight: 700; }
+.tr-tag { display: inline-block; flex: none; padding: 2px 11px; border-radius: 20px; background: #eeeaff; color: #5a2fa8; font-size: 14px; font-weight: 700; }
+.training .tr-yes { background: #e3f6ec; border-color: #157347; }
+.training .tr-no { background: #fdeceb; border-color: #b42318; }
+.tr-tag.tr-yes, .tr-yes > b, .tr-dot.tr-yes { color: #126138; }
+.tr-tag.tr-no, .tr-no > b { color: #a11d13; }
+.tr-table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #ddd8f0; margin-bottom: 16px; }
+.training .tr-table th, .training .tr-table td { padding: 10px 12px; border-bottom: 1px solid #ebe7f7; text-align: left; vertical-align: top; overflow-wrap: break-word; }
+.tr-table th { color: #5f5878; font-size: 14px; }
+.tr-table ul { margin: 8px 0 0; }
+.tr-say { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.tr-say > div { padding: 12px 14px; border-radius: 12px; }
+.tr-say b { display: block; font-size: 14px; }
+.tr-numbers { display: flex; flex-wrap: wrap; gap: 10px; }
+.tr-numbers > div { flex: 1 1 150px; padding: 12px 18px; border-radius: 12px; background: #eeeaff; }
+.tr-numbers a { display: block; font-size: 25px; font-weight: 700; color: inherit; }
+.tr-option { display: block; width: 100%; min-height: 48px; margin-bottom: 10px; padding: 12px 16px; border: 1px solid #ddd8f0; border-radius: 10px; background: #fff; color: #29234f; font: inherit; text-align: left; cursor: pointer; }
+.tr-option:hover:not(:disabled) { border-color: #5a2fa8; }
+.tr-option:disabled { cursor: default; }
+.training label.tr-check { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.training .tr-check input { flex: none; width: 20px; height: 20px; margin: 0; }
+.training label.tr-field { display: block; margin: 0 0 14px; font-weight: 700; }
+.training .tr-field input, .training .tr-field select, .training .tr-field textarea { display: block; box-sizing: border-box; width: 100%; min-height: 44px; margin-top: 4px; padding: 8px 12px; border: 1px solid #b9b1d6; border-radius: 9px; background: #fff; color: #29234f; font: inherit; font-weight: 400; }
+.tr-field small { font-weight: 400; color: #5f5878; }
+.tr-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 16px; }
+.training .tr-error { padding: 12px 16px; border-radius: 8px; background: #fff1f2; color: #9f1239; }
+.tr-note { padding: 12px 16px; border-radius: 8px; background: #fff8e6; margin-bottom: 14px; }
+.tr-note ul { margin: 6px 0 0; }
+.training .card-btn + .tr-link { margin-left: 14px; }
+.tr-link { min-height: 44px; padding: 8px 12px 8px 0; border: none; background: none; color: #5a2fa8; font: inherit; font-weight: 700; cursor: pointer; }
+.training :focus-visible { outline: 3px solid #ee7d1a; outline-offset: 2px; }
+
+@media (max-width: 680px) {
+  .tr-top, .tr-say { grid-template-columns: minmax(0, 1fr); }
+  .tr-module { flex-wrap: wrap; }
+  .tr-module .tr-about { flex: 1 1 70%; }
+  .tr-table thead { display: none; }
+  .tr-table tr { display: block; padding: 8px 0; border-bottom: 1px solid #ddd8f0; }
+  .training .tr-table td { display: block; padding: 4px 12px; border: none; }
+  .training .tr-table .tr-link { width: auto; }
+  .tr-table td::before { content: attr(data-label); display: block; font-size: 13px; color: #5f5878; }
+}
