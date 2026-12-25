@@ -100,3 +100,23 @@ def test_a_quiz_made_early_opens_on_the_class_day(open_portal, quiz, main):
     with page.context.expect_page() as opened:
         page.get_by_role("button", name="Start Quiz").click()
     expect(opened.value.get_by_text(f"This week's quiz opens on {tomorrow}")).to_be_visible()
+
+
+def test_the_scheduler_shows_the_days_of_the_class_list(open_portal, quiz, main):
+    """Nobody ticks class days: they are read from the class list."""
+    if not hasattr(main, "quiz_class_days"):
+        pytest.skip("this backend still has ticked days")
+    page = open_portal("/admin")
+    staff_log_in(page, "admin")
+    page.get_by_role("button", name="Gamified Quiz").click()
+    page.get_by_role("heading", name="Scheduler", exact=True).click()
+    days = page.locator(".form-group", has_text="Class Days")
+    expect(days.locator(".readonly-box")).to_have_text(quiz)
+    expect(days.get_by_role("checkbox")).to_have_count(0)
+
+    with page.expect_response("**/scheduler/configuration") as saved:
+        page.get_by_role("button", name="Save Configuration").click()
+    assert saved.value.status == 200
+    db = main.SessionLocal()
+    assert db.query(main.SchedulerConfiguration).filter_by(center_code="SYD").count() == 1
+    db.close()
