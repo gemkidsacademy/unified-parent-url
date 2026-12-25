@@ -381,7 +381,10 @@ export default function ChatbotGamifiedQuiz({
 
                     sender: "bot",
 
-                    text: "Sorry, no quiz available right now.",
+                    // A quiz made early for the teacher opens on the class day.
+                    text: err.message?.includes("quiz opens on")
+                        ? err.message
+                        : "Sorry, no quiz available right now.",
 
                 },
 

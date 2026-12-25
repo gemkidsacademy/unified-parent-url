@@ -1,4 +1,6 @@
 """A student's family takes the weekly quiz, and staff look after it."""
+from datetime import timedelta
+
 import pytest
 from playwright.sync_api import expect
 
@@ -14,12 +16,14 @@ QUESTIONS = [
 
 @pytest.fixture
 def quiz(world, main):
-    """This week's quiz for the class of Amy and Ben."""
+    """This week's quiz for the class of Amy and Ben, which is today."""
     db = main.SessionLocal()
+    today = main.center_today(db, "SYD").strftime("%A")
+    db.query(main.Student).filter_by(center_code="SYD").update({"class_day": today})
     term = db.query(main.AcademicTerm).one()
     chosen = dict(
         center_code="SYD", term_id=term.id, term_name=term.term_name,
-        category="selective", class_year="Year 5", class_day="Saturday",
+        category="selective", class_year="Year 5", class_day=today,
     )
     db.add(main.ClassConfiguration(**chosen))
     db.add(main.GeneratedGamifiedQuiz(
@@ -28,6 +32,7 @@ def quiz(world, main):
     ))
     db.commit()
     db.close()
+    return today
 
 
 def test_the_quiz_shows_answers_and_reasons_only_at_the_end(open_portal, quiz):
@@ -65,7 +70,7 @@ def test_staff_can_correct_an_explanation(open_portal, quiz, main):
     page.get_by_role("heading", name="Manage Quiz").click()
     page.get_by_label("Category").select_option("selective")
     page.get_by_label("Class Year").select_option("Year 5")
-    page.get_by_label("Class Day").select_option("Saturday")
+    page.get_by_label("Class Day").select_option(quiz)
     page.get_by_role("button", name="Load Quiz").click()
     expect(page.get_by_text("Explanation: Add the hundred to 1")).to_be_visible()
 
@@ -79,3 +84,19 @@ def test_staff_can_correct_an_explanation(open_portal, quiz, main):
     db.close()
     assert saved[0]["explanation"] == "One hundred and one more."
     assert saved[1:] == QUESTIONS[1:]
+
+
+def test_a_quiz_made_early_opens_on_the_class_day(open_portal, quiz, main):
+    if not hasattr(main, "quiz_dates"):
+        pytest.skip("this backend makes quizzes on the class day only")
+    db = main.SessionLocal()
+    tomorrow = (main.center_today(db, "SYD") + timedelta(days=1)).strftime("%A")
+    for table in (main.Student, main.GeneratedGamifiedQuiz):
+        db.query(table).filter_by(center_code="SYD").update({"class_day": tomorrow})
+    db.commit()
+    db.close()
+    page = open_portal()
+    parent_logs_in(page, "amy@example.com")
+    with page.context.expect_page() as opened:
+        page.get_by_role("button", name="Start Quiz").click()
+    expect(opened.value.get_by_text(f"This week's quiz opens on {tomorrow}")).to_be_visible()
