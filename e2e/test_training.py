@@ -1,0 +1,193 @@
+"""Teacher training: guides, quizzes, agreement, safety checks and editing.
+All people here are made up."""
+import os
+from pathlib import Path
+
+import pytest
+from playwright.sync_api import expect
+
+from test_portal import staff_log_in
+
+# Set SCREENSHOTS to a folder to get pictures of the pages.
+SCREENSHOTS = os.getenv("SCREENSHOTS")
+
+
+def picture(page, name):
+    if SCREENSHOTS:
+        page.screenshot(path=str(Path(SCREENSHOTS) / f"{name}.png"), full_page=True)
+
+
+@pytest.fixture
+def staff(main, world):
+    if not hasattr(main, "training"):
+        pytest.skip("this backend has no teacher training yet")
+    db = main.SessionLocal()
+    for table in main.training.TrainingBase.metadata.sorted_tables:
+        db.execute(table.delete())
+    db.add(main.AdminUser(username="boss", password="boss-pw", full_name="Bo Boss", role="SUPER_ADMIN"))
+    db.commit()
+    db.close()
+
+
+@pytest.fixture
+def log_in(open_portal, staff):
+    def start(username, phone=False):
+        page = open_portal("/teachers" if username == "teacher" else "/admin")
+        if phone:
+            page.set_viewport_size({"width": 375, "height": 800})
+        page.route("**/health-dashboard**", lambda route: route.abort())
+        staff_log_in(page, username)
+        return page
+    return start
+
+
+def open_training(log_in):
+    page = log_in("boss")
+    page.get_by_role("button", name="Teacher training").click()
+    page.get_by_role("button", name="Open training to teachers").click()
+    page.get_by_role("button", name="Yes, open it").click()
+    expect(page.get_by_role("heading", name="Open to teachers since")).to_be_visible()
+    return page
+
+
+def answer_quiz(main, page, module, wrong=0):
+    questions = {q["question"]: q for q in main.training.MODULES[module]["quiz"]}
+    for number in range(len(questions)):
+        expect(page.get_by_text(f"question {number + 1} of {len(questions)}")).to_be_visible()
+        question = questions[page.get_by_role("heading", level=2).inner_text()]
+        answer = question["wrong"][0] if number < wrong else question["right"]
+        page.get_by_role("button", name=answer, exact=True).click()
+        expect(page.get_by_text(question["why"])).to_be_visible()
+        if number == 0 and wrong:
+            picture(page, "quiz")
+        page.get_by_role("button", name="Next question" if number + 1 < len(questions) else "See your result").click()
+
+
+def fits(page):
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "the page is wider than the screen"
+
+
+def test_a_teacher_goes_from_first_module_to_ready(log_in, main):
+    page = log_in("teacher")
+    expect(page.get_by_role("button", name="Gamified Quiz")).to_be_visible()
+    expect(page.get_by_role("button", name="Training")).to_have_count(0)
+    open_training(log_in)
+
+    # The admin sees the course that goes with the teacher's class.
+    admin = log_in("admin")
+    admin.get_by_role("button", name="Teacher Training").click()
+    admin.get_by_role("button", name="Set up Tom Teacher").click()
+    setup = admin.get_by_role("form", name="Set up Tom Teacher")
+    expect(setup.get_by_label("Selective High School")).to_be_checked()
+    expect(setup.get_by_label("Selective Entry")).to_have_count(0)
+    setup.get_by_label("Number").fill("WWC123")
+    setup.get_by_role("button", name="Save").click()
+    expect(setup.get_by_role("alert")).to_contain_text("type, number and expiry date")
+    setup.get_by_label("Expiry date").fill("2040-01-31")
+    picture(admin, "admin")
+    setup.get_by_role("button", name="Save").click()
+    expect(setup).to_have_count(0)
+    expect(admin.get_by_text("Cleared until 31 January 2040")).to_be_visible()
+
+    page.reload()
+    page.get_by_role("button", name="Training (9 to do)").click()
+    expect(page.get_by_role("button", name="Teacher agreement")).to_be_disabled()
+    picture(page, "teacher")
+
+    # Failing a quiz changes nothing.
+    page.get_by_role("button", name="Continue: About Gem Kids Academy").click()
+    page.get_by_role("button", name="Start the quiz").click()
+    answer_quiz(main, page, "about", wrong=2)
+    expect(page.get_by_role("heading", name="Not quite yet")).to_be_visible()
+    page.get_by_role("button", name="Read the guide").click()
+    page.get_by_role("button", name="← Your training").click()
+    expect(page.get_by_role("heading", name="0 of 9 modules done")).to_be_visible()
+
+    titles = {m["title"]: m["id"] for m in main.training.MODULES.values()}
+    for done in range(1, 10):
+        following = page.get_by_role("button", name="Continue:")
+        module = titles[following.inner_text().removeprefix("Continue: ")]
+        following.click()
+        if module == "course-sel":
+            picture(page, "guide")
+        page.get_by_role("button", name="Start the quiz").click()
+        answer_quiz(main, page, module)
+        expect(page.get_by_role("heading", name="You passed")).to_be_visible()
+        page.get_by_role("button", name="Back to your training").click()
+        expect(page.get_by_role("heading", name=f"{done} of 9 modules done")).to_be_visible()
+
+    page.get_by_role("button", name="Sign the agreement").click()
+    sign = page.get_by_role("button", name="Sign", exact=True)
+    for box in page.get_by_role("checkbox").all():
+        expect(sign).to_be_disabled()
+        box.check()
+    page.get_by_label("Your full name").fill("Tom Teacher")
+    sign.click()
+    expect(page.get_by_role("heading", name="You are ready to teach")).to_be_visible()
+
+    admin.reload()
+    admin.get_by_role("button", name="Teacher Training").click()
+    expect(admin.get_by_text("Ready to teach")).to_be_visible()
+
+
+def test_training_fits_on_a_phone(log_in):
+    open_training(log_in)
+    page = log_in("teacher", phone=True)
+    page.get_by_role("button", name="Training (8 to do)").click()
+    expect(page.get_by_role("heading", name="Your training")).to_be_visible()
+    fits(page)
+    picture(page, "phone-teacher")
+    for title in ("NSW", "Etiquette", "Start here"):
+        page.get_by_role("button", name=title).last.click()
+        expect(page.get_by_role("button", name="Start the quiz")).to_be_visible()
+        fits(page)
+        picture(page, f"phone-{title}")
+        page.get_by_role("button", name="← Your training").click()
+    admin = log_in("admin", phone=True)
+    admin.get_by_role("button", name="Teacher Training").click()
+    admin.get_by_role("button", name="Set up Tom Teacher").click()
+    fits(admin)
+    picture(admin, "phone-admin")
+
+
+def test_head_office_changes_a_module(log_in, main):
+    boss = open_training(log_in)
+    picture(boss, "boss")
+    boss.get_by_role("button", name="About Gem Kids Academy").click()
+    boss.get_by_label("Heading").first.fill("Our story")
+    boss.get_by_role("textbox", name="Words").first.fill("We help every child shine.\nSecond line.")
+    boss.get_by_label("Question", exact=True).first.fill("What is our motto?")
+    boss.get_by_role("group", name="Question 5").get_by_role("button", name="Remove this question").click()
+    picture(boss, "edit")
+    boss.get_by_role("button", name="Save module").click()
+    expect(boss.get_by_text("\"About Gem Kids Academy\" is saved.")).to_be_visible()
+
+    page = log_in("teacher")
+    page.get_by_role("button", name="Training (8 to do)").click()
+    page.get_by_role("button", name="Continue: About").click()
+    expect(page.get_by_role("heading", name="Our story")).to_be_visible()
+    expect(page.get_by_text("Second line.")).to_be_visible()
+    expect(page.get_by_text("4 questions. All must be correct.")).to_be_visible()
+    page.get_by_role("button", name="Start the quiz").click()
+    expect(page.get_by_role("heading", name="What is our motto?")).to_be_visible()
+
+    # The quiz changes while the teacher is taking it.
+    main_db = main.SessionLocal()
+    row = main_db.get(main.training.TrainingModule, "about")
+    row.revision += 1
+    main_db.commit()
+    main_db.close()
+    page.locator(".tr-option").first.click()
+    expect(page.get_by_role("alert")).to_contain_text("just been updated")
+    page.get_by_role("button", name="Start this quiz again").click()
+    expect(page.get_by_role("button", name="Start the quiz")).to_be_visible()
+
+
+def test_head_office_can_close_training_again(log_in):
+    boss = open_training(log_in)
+    boss.get_by_role("button", name="Close training").click()
+    boss.get_by_role("button", name="Yes, close it").click()
+    expect(boss.get_by_role("heading", name="Not open to teachers yet")).to_be_visible()
+    page = log_in("teacher")
+    expect(page.get_by_role("button", name="Gamified Quiz")).to_be_visible()
+    expect(page.get_by_role("button", name="Training")).to_have_count(0)

@@ -1,4 +1,7 @@
 import { useEffect, useState } from "react";
+import TeacherTraining from "./Training/TeacherTraining";
+import CentreTraining from "./Training/CentreTraining";
+import { getJson } from "./Training/trainingApi";
 import "./AdminInterviewBooking.css";
 import { centerNow } from "../utils/centerTime";
 import { API_BASE_URL } from "../config/api";
@@ -143,6 +146,12 @@ function AdminInterviewBooking({ onLogout }) {
       return {};
     }
   })();
+  // The teacher's own training. The tab shows once head office has opened it.
+  const [training, setTraining] = useState(null);
+  const isTeacher = interviewAdmin.role === "TEACHER";
+  useEffect(() => {
+    if (isTeacher) getJson("/training/me").then(setTraining, () => {});
+  }, [isTeacher]);
   const [eventSlots, setEventSlots] = useState([]);
   const [centerTimeZone, setCenterTimeZone] = useState(null);
   const [teachers, setTeachers] = useState([]);
@@ -1367,6 +1376,7 @@ const eventTeacherAllocations = teacherAllocations.filter(
               ["homeworkPortal", "Homework Booking"],
               ["gamifiedQuiz", "Gamified Quiz"],
               ["studentWin", "Share a Student Win"],
+              ...(training?.open ? [["training", training.left ? `Training (${training.left} to do)` : "Training"]] : []),
             ]
           : [
               ["unified", "Notifications"],
@@ -1381,6 +1391,7 @@ const eventTeacherAllocations = teacherAllocations.filter(
               ],
               ["studentWin", "Share a Student Win"],
               ["socialMedia", "Social Media"],
+              ["training", "Teacher Training"],
               
               
             ]
@@ -1399,6 +1410,10 @@ const eventTeacherAllocations = teacherAllocations.filter(
 
       <main className="admin-interview-main">
         {activeTab === "studentWin" && <StudentWinForm admin={interviewAdmin} />}
+
+        {activeTab === "training" && (interviewAdmin.role === "TEACHER"
+          ? training && <TeacherTraining training={training} onChange={setTraining} />
+          : <CentreTraining centerCode={interviewAdmin.center_code} />)}
 
         {activeTab === "socialMedia" && interviewAdmin.role !== "TEACHER" && <SocialMediaTab />}
 
