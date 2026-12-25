@@ -4,6 +4,7 @@ from datetime import timedelta
 import pytest
 from playwright.sync_api import expect
 
+from conftest import EMAIL_CODE
 from test_portal import parent_logs_in, staff_log_in
 
 QUESTIONS = [
@@ -120,3 +121,49 @@ def test_the_scheduler_shows_the_days_of_the_class_list(open_portal, quiz, main)
     db = main.SessionLocal()
     assert db.query(main.SchedulerConfiguration).filter_by(center_code="SYD").count() == 1
     db.close()
+
+
+def test_a_guest_signs_up_and_takes_the_newest_quiz(open_portal, world, main):
+    if not hasattr(main, "guest_quizzes"):
+        pytest.skip("this backend only has guest quizzes on class days")
+    db = main.SessionLocal()
+    db.add(main.Center(center_code="MP001", center_name="MP", time_zone="Australia/Sydney"))
+    term = main.AcademicTerm(
+        center_code="MP001", term_name="Last term", is_active=False, number_of_weeks=2,
+        start_date=main.center_today(db, "SYD") - timedelta(days=60),
+        end_date=main.center_today(db, "SYD") - timedelta(days=46),
+    )
+    db.add(term)
+    db.flush()
+    db.add(main.GeneratedGamifiedQuiz(
+        center_code="MP001", term_id=term.id, term_name=term.term_name,
+        category="Foundational", class_year="Year 4", class_day="Monday", session=1,
+        activity_type="Mini Quiz", topic="Sums",
+        quiz_json={"quiz_title": "Hundreds", "instructions": "Add.", "questions": QUESTIONS},
+    ))
+    db.commit()
+
+    page = open_portal("/guest")
+    page.get_by_label("Full name").fill("Gia Guest")
+    page.get_by_label("Email address").fill("Gia@Example.com")
+    page.get_by_label("School year").select_option("Year 4")
+    page.get_by_role("button", name="Email me a code").click()
+    page.get_by_label("Code from the email").fill("999999")
+    page.get_by_role("button", name="Start the quiz").click()
+    expect(page.get_by_role("alert")).to_have_text("Invalid OTP")
+    page.get_by_label("Code from the email").fill(EMAIL_CODE)
+    page.get_by_role("button", name="Start the quiz").click()
+
+    expect(page.get_by_text("Welcome, Dear Gia Guest!")).to_be_visible()
+    for n in range(1, 6):
+        page.get_by_role("button", name=f"B) {n + 100}").click()
+    expect(page.get_by_text("Quiz completed! Your score: 5/5")).to_be_visible()
+    expect(page.locator(".review-card").nth(4)).to_contain_text("5 + 100 = 105.")
+    assert db.query(main.GuestUser).one().contact == "gia@example.com"
+    db.close()
+
+
+def test_a_guest_is_told_when_there_is_no_quiz(open_portal, world):
+    page = open_portal("/guest")
+    expect(page.get_by_text("There is no free quiz right now")).to_be_visible()
+    expect(page.get_by_role("button", name="Email me a code")).to_have_count(0)

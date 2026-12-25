@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import EmailLogin from "./components/EmailLogin";
 import ParentDashboard from "./components/ParentDashboard";
 import ChatbotGamifiedQuiz from "./components/ChatbotGamifiedQuiz";
+import GuestQuiz from "./components/GuestQuiz";
 import DemoChatbot from "./components/DemoChatbot";
 import AdminInterviewBooking from "./components/AdminInterviewBooking";
 import InterviewAdminLogin from "./components/InterviewAdminLogin";
@@ -169,6 +170,11 @@ function App() {
     }
 
     return <AdminInterviewBooking onLogout={handleAdminLogout} />;
+  }
+
+  // The free quiz for families who are not enrolled.
+  if (window.location.pathname === "/guest") {
+    return <GuestQuiz />;
   }
 
   if (isGamifiedQuiz) {
