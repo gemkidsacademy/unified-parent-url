@@ -206,8 +206,9 @@ export default function ConfigureScheduler({
 
             <p className="description">
 
-                Configure when the scheduler automatically generates
-                gamified quizzes for students.
+                Quizzes are made two days before each class, at the run
+                time below, so that teachers can check them. Students can
+                open a quiz from the day of their class.
 
             </p>
 
@@ -273,7 +274,7 @@ export default function ConfigureScheduler({
 
                 <label>
 
-                    Run On Days
+                    Class Days
 
                 </label>
 
@@ -322,7 +323,7 @@ export default function ConfigureScheduler({
 
                 <p>
 
-                    Select the date you want the scheduler to process.
+                    Select the class date you want to make quizzes for.
 
                 </p>
 
@@ -330,7 +331,7 @@ export default function ConfigureScheduler({
 
                     <label>
 
-                        Run Date
+                        Class Date
 
                     </label>
 

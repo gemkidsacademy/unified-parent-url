@@ -175,7 +175,9 @@ function TeacherAllocation() {
         );
       }
 
-      setAllocationMessage("Student allocations updated successfully.");
+      setAllocationMessage(
+        data.message || "Student allocations updated successfully."
+      );
 
       await loadAllocationStudents(allocationId);
       await loadAllocations();
@@ -396,7 +398,9 @@ function TeacherAllocation() {
         );
 
         setEditingAllocation(null);
-        setAllocationMessage("Teacher allocation updated successfully.");
+        setAllocationMessage(
+          data.message || "Teacher allocation updated successfully."
+        );
       } else {
         const alreadyExists = allocations.some(
           (allocation) =>
