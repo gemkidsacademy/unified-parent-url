@@ -128,6 +128,7 @@ def login_check(request, main, monkeypatch):
 
     monkeypatch.setenv("AUTH_MODE", request.param)
     auth._audit_counts.clear()
+    getattr(auth, "_not_allowed_counts", {}).clear()
     return request.param
 
 
@@ -241,7 +242,7 @@ def open_portal(browser, portal, main, world, login_check):
         )
         page = context.new_page()
         page.set_default_timeout(10_000)
-        page.on("response", lambda response: response.status == 401 and refused.append(
+        page.on("response", lambda response: response.status in (401, 403) and refused.append(
             f"{response.request.method} {response.url}"))
         page.goto(portal + path)
         return page
@@ -252,4 +253,7 @@ def open_portal(browser, portal, main, world, login_check):
         context.close()
     import auth
 
-    assert auth.audit_report()["tokenless_requests"] == []
+    report = auth.audit_report()
+    assert report["tokenless_requests"] == []
+    # Nor for anything its login may not open.
+    assert report.get("not_allowed_requests", []) == []

@@ -728,8 +728,6 @@ function ParentTeacherInterviews({ parentData, onBack, invitationEventId }) {
                       Location: {currentEvent?.location || "Not available"}
                     </span>
                   </div>
-
-                  <p>A confirmation email has been sent to you.</p>
                 </div>
 
                 <div className="booked-interview-card">

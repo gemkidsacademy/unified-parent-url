@@ -118,6 +118,8 @@ def test_interview_booking(open_portal):
     booked = page.locator(".booked-interview-card")
     expect(booked).to_contain_text("9:00 AM – 9:15 AM")
     expect(booked).to_contain_text("Tom Teacher")
+    # No email is sent for a booking, so the page must not promise one.
+    expect(page.get_by_text("email has been sent")).to_have_count(0)
 
     page.get_by_role("button", name="Change Interview Time").click()
     page.get_by_role("button", name="9:40 AM").click()
@@ -161,6 +163,28 @@ def test_homework_booking(open_portal):
     other.get_by_role("button", name="Yes, my child will attend").click()
     expect(other.get_by_role("button", name="09:00 AM - 10:00 AM")).to_be_disabled()
     expect(other.get_by_role("button", name="10:00 AM - 11:00 AM")).to_be_enabled()
+    assert open_portal.refused == []
+
+
+def test_homework_booking_after_bookings_close(open_portal, main):
+    page = open_portal()
+    parent_logs_in(page, "amy@example.com")
+    page.get_by_role("button", name="Book Session").click()
+    page.get_by_role("button", name="Yes, my child will attend").click()
+    page.get_by_role("button", name="10:00 AM - 11:00 AM").click()
+    page.get_by_role("button", name="Confirm Booking").click()
+    expect(page.get_by_role("heading", name="Booking Confirmed")).to_be_visible()
+
+    # The week started today, so bookings now closed at midnight.
+    with main.SessionLocal() as db:
+        db.query(main.HomeworkSupportBookingCutoff).update({
+            "cutoff_day": main.center_today(db, "SYD").strftime("%A"),
+            "cutoff_time": main.datetime_time(0, 0),
+        })
+        db.commit()
+    page.reload()
+    page.get_by_role("button", name="Book Session").click()
+    expect(page.locator(".existing-booking-details")).to_contain_text("10:00 AM - 11:00 AM")
     assert open_portal.refused == []
 
 
