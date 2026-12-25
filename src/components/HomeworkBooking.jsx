@@ -1,6 +1,17 @@
 import { useEffect, useState } from "react";
 import { API_BASE_URL } from "../config/api";
 import "./HomeworkBooking.css";
+
+// "09:00:00" to "09:00 AM", as the list of times shows it.
+const formatTime = (time) => {
+  const [hours, minutes] = time.split(":");
+  const hour = Number(hours);
+
+  return `${String(hour % 12 || 12).padStart(2, "0")}:${minutes} ${
+    hour < 12 ? "AM" : "PM"
+  }`;
+};
+
 function HomeworkBooking({ parentData, onBack }) {
   // Main data state
   const [bookingData, setBookingData] = useState(null);
@@ -62,31 +73,15 @@ function HomeworkBooking({ parentData, onBack }) {
           data.response === "ATTENDING" &&
           data.selected_time_slot_id
         ) {
-          const slotsResponse = await fetch(
-            `${API_BASE_URL}/homework-support/parent/time-slots`,
-            {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-              },
-              body: JSON.stringify({
-                parent_email: parentData.email,
-              }),
-            }
+          setExistingBookingSlot(
+            data.booking_start_time && data.booking_end_time
+              ? {
+                  id: data.selected_time_slot_id,
+                  start_time: formatTime(data.booking_start_time),
+                  end_time: formatTime(data.booking_end_time),
+                }
+              : null
           );
-
-          if (slotsResponse.ok) {
-            const slotsData = await slotsResponse.json();
-
-            const bookedSlot = (slotsData.time_slots || []).find(
-              (slot) =>
-                slot.id === data.selected_time_slot_id
-            );
-
-            setExistingBookingSlot(bookedSlot || null);
-          } else {
-            setExistingBookingSlot(null);
-          }
 
           setFlowState("existing_booking");
         } else {
