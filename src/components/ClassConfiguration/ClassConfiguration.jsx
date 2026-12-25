@@ -3,6 +3,7 @@ import "./ClassConfiguration.css";
 
 import AddClass from "./AddClass/AddClass";
 import ManageClasses from "./ManageClass/ManageClass";
+import AcademyBookings from "./AcademyBookings/AcademyBookings";
 
 
 export default function ClassConfiguration({ loggedInUser, onBack }) {
@@ -109,6 +110,16 @@ export default function ClassConfiguration({ loggedInUser, onBack }) {
         );
     }
 
+    if (view === "academy-bookings") {
+        return (
+            <AcademyBookings
+                loggedInUser={loggedInUser}
+                selectedTerm={selectedTerm}
+                onBack={handleBackToHome}
+            />
+        );
+    }
+
     // ---------------------------------------
     // Home Screen
     // ---------------------------------------
@@ -170,6 +181,25 @@ export default function ClassConfiguration({ loggedInUser, onBack }) {
             </div>
 
             <div className="card-grid">
+                {/* Update from Academy Bookings */}
+                <div
+                    className={`action-card ${!selectedTerm ? "disabled-card" : ""}`}
+                    onClick={() => selectedTerm && setView("academy-bookings")}
+                >
+                    <div className="card-icon">📥</div>
+
+                    <h3>Update from Academy Bookings</h3>
+
+                    <p>
+                        Upload the enrolments export to fill in the classes and
+                        the students in them.
+                    </p>
+
+                    <button className="card-btn" disabled={!selectedTerm}>
+                        Upload Export
+                    </button>
+                </div>
+
                 {/* Add Class */}
                 <div
                     className={`action-card ${!selectedTerm ? "disabled-card" : ""}`}

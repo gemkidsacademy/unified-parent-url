@@ -1,0 +1,35 @@
+.academy-bookings { max-width: 1050px; margin: auto; padding: 20px; color: #222; text-align: left; }
+.academy-bookings p { line-height: 1.6; color: #555; }
+.academy-bookings h3 { margin: 28px 0 4px; }
+.academy-bookings ul { list-style: none; margin: 12px 0 0; padding: 0; }
+.academy-bookings .ab-small { font-size: 14px; margin: 0; }
+.ab-file { display: block; font-weight: 600; border: 1px dashed #9db8dc; border-radius: 10px; padding: 18px; background: #f7faff; }
+.ab-file input { display: block; margin-top: 10px; max-width: 100%; }
+.ab-class { border: 1px solid #ddd; border-radius: 10px; padding: 14px 16px; margin-bottom: 10px; background: white; }
+.ab-class-head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
+.ab-class-head p { margin: 4px 0 0; }
+.ab-class-head strong { overflow-wrap: anywhere; }
+.ab-missing { margin-left: 10px; color: #9a3412; font-weight: 600; }
+.ab-link { background: none; border: none; color: #1d5fc4; font-weight: 600; cursor: pointer; padding: 4px; }
+.ab-edit { border-top: 1px solid #eee; margin-top: 12px; padding-top: 12px; display: grid; gap: 14px; }
+.ab-weekly { display: flex; gap: 8px; align-items: center; }
+.ab-program { display: grid; gap: 6px; font-weight: 600; max-width: 280px; }
+.ab-program select { padding: 8px; font-size: 15px; }
+.ab-picker { border: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.ab-picker legend { font-weight: 600; margin-bottom: 6px; }
+.ab-chip { border: 1px solid #ccc; border-radius: 999px; padding: 5px 12px; font-size: 14px; cursor: pointer; }
+.ab-chip-on { background: #e4eefc; border-color: #1d5fc4; }
+.academy-bookings input[type="checkbox"] { width: auto; margin: 0; flex: none; }
+.academy-bookings label.ab-chip, .academy-bookings label.ab-weekly { display: inline-flex; gap: 6px; align-items: center; margin: 0; }
+.academy-bookings details { margin-top: 24px; }
+.academy-bookings summary { cursor: pointer; font-weight: 600; }
+.academy-bookings .ab-error { color: #9f1239; background: #fff1f2; border-radius: 8px; padding: 12px 16px; }
+.ab-note { background: #fff8e6; border-radius: 8px; padding: 12px 16px; }
+.ab-done { background: #ecfdf3; border-radius: 8px; padding: 14px 16px; margin-top: 16px; }
+.ab-done p { margin: 4px 0 0; }
+.ab-save { border-top: 1px solid #ddd; padding: 18px 0; margin-top: 24px; display: flex; gap: 16px; align-items: center; }
+.ab-save button:disabled { opacity: .5; cursor: not-allowed; }
+.academy-bookings .ab-folder { margin: 6px 0 0; font-size: 14px; color: #92500a; }
+.academy-bookings .ab-current { margin-top: 16px; }
+.academy-bookings .ab-danger { background: white; color: #9f1239; border: 1px solid #9f1239; border-radius: 6px; padding: 9px 16px; font-weight: 600; cursor: pointer; }
+.academy-bookings [role="group"] p { margin: 0 0 12px; color: inherit; }
