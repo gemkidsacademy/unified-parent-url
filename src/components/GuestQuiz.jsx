@@ -21,7 +21,9 @@ async function callBackend(path, body) {
     throw new Error(NOT_REACHED);
   }
   if (!response.ok) {
-    throw new Error(typeof data.detail === "string" ? data.detail : NOT_REACHED);
+    const problem = new Error(typeof data.detail === "string" ? data.detail : NOT_REACHED);
+    problem.status = response.status;
+    throw problem;
   }
   return data;
 }
@@ -43,7 +45,11 @@ export default function GuestQuiz() {
       .then((found) => setOptions(
         found.filter((option) => option.category.trim().toLowerCase() === PROGRAM)
       ))
-      .catch((problem) => setError(problem.message));
+      .catch((problem) => {
+        // 404: the centre has no quizzes to offer.
+        if (problem.status === 404) setOptions([]);
+        else setError(problem.message);
+      });
   }, []);
 
   if (guest) {
