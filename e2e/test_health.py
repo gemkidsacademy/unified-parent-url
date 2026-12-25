@@ -64,6 +64,26 @@ def test_super_admin_sees_problems_and_turns_on_emails(open_portal, health, addr
     assert page.evaluate("localStorage.getItem('gemkids_access_token')") is None
 
 
+def test_link_to_uptimerobot_is_there_even_when_the_report_is_not(open_portal, health):
+    page = open_portal("/admin")
+    page.context.route("**/health-dashboard**", lambda route: route.abort())
+    log_in(page, "boss", "boss-pw")
+    page.get_by_text("Couldn't reach the server").wait_for()
+    link = page.get_by_role("link", name="Open UptimeRobot")
+    assert link.get_attribute("href") == "https://dashboard.uptimerobot.com/monitors"
+    assert link.get_attribute("target") == "_blank"
+
+
+def test_the_summary_has_room_on_a_phone(open_portal, health):
+    page = open_portal("/admin")
+    page.set_viewport_size({"width": 390, "height": 900})
+    log_in(page, "boss", "boss-pw")
+    title = page.get_by_role("heading", name="need action now")
+    title.wait_for()
+    button = page.get_by_role("button", name="Check now")
+    assert button.bounding_box()["y"] > title.bounding_box()["y"] + title.bounding_box()["height"]
+
+
 def test_admin_without_an_address_enters_one(open_portal, health, main, monkeypatch):
     db = main.SessionLocal()
     db.query(main.AdminUser).filter_by(username="boss").update({"email": None})

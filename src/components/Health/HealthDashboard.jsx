@@ -112,6 +112,23 @@ function EmailAlerts({ setting, onChange, busy, error }) {
   );
 }
 
+const OUTSIDE_MONITOR = "https://dashboard.uptimerobot.com/monitors";
+
+// UptimeRobot keeps checking when Gem AI itself is down.
+function OutsideMonitor() {
+  return (
+    <section className="health-card health-outside" aria-labelledby="health-outside">
+      <div>
+        <h2 id="health-outside">Outside monitoring</h2>
+        <p className="health-muted">
+          UptimeRobot opens your sites and servers every 5 minutes, even when Gem AI is down. It has its own login.
+        </p>
+      </div>
+      <a className="health-link" href={OUTSIDE_MONITOR} target="_blank" rel="noreferrer">Open UptimeRobot</a>
+    </section>
+  );
+}
+
 function HealthDashboard({ onLoginEnded }) {
   const [report, setReport] = useState(null);
   const [error, setError] = useState("");
@@ -171,6 +188,8 @@ function HealthDashboard({ onLoginEnded }) {
         </button>
       </section>
       {error && <p className="health-error" role="alert">{error}</p>}
+      {/* Not part of the report, so it is there when the report can't load. */}
+      <OutsideMonitor />
       {summary && (
         <>
           <Alerts alerts={report.alerts.map((id) => checks.find((check) => check.id === id))} />
