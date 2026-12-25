@@ -4,10 +4,14 @@ import { API_BASE_URL } from "../config/api";
 
 export default function ChatbotGamifiedQuiz({
     parentData,
+    guest,
     onBack,
 }) {
   const parentEmail = parentData?.email || "";
-  const [studentName, setStudentName] = useState("");
+  const guestContact = guest?.contact || "";
+  const [studentName, setStudentName] = useState(guest?.full_name || "");
+  // Families and guests have the same quiz on their own backend addresses.
+  const quizApi = `${API_BASE_URL}/${guestContact ? "guest" : "parent"}`;
 
   useEffect(() => {
     const loadParentContext = async () => {
@@ -128,18 +132,22 @@ export default function ChatbotGamifiedQuiz({
             // -----------------------------------------
 
             const quoteEndpoint =
-              `${server}/parent/gamified-welcome-quote`;
+              `${quizApi}/gamified-welcome-quote`;
 
             const quizEndpoint =
-              `${server}/parent/current-gamified-quiz`;
+              `${quizApi}/current-gamified-quiz`;
 
-            const quotePayload = {
-              parent_email: parentEmail,
-            };
+            const quotePayload = guest
+              ? { contact: guestContact }
+              : { parent_email: parentEmail };
 
-            const quizPayload = {
-              parent_email: parentEmail,
-            };
+            const quizPayload = guest
+              ? {
+                  contact: guestContact,
+                  category: guest.category,
+                  class_year: guest.class_year,
+                }
+              : { parent_email: parentEmail };
 
             console.log("=================================");
             console.log("FETCHING QUIZ");
@@ -396,7 +404,7 @@ export default function ChatbotGamifiedQuiz({
 
     fetchQuiz();
 
-}, [parentEmail, server, studentName]);
+}, [parentEmail, server, studentName, guest, guestContact, quizApi]);
   // ------------------ Helpers ------------------
   const parseBoldText = (text) => {
     const regex = /\*\*(.+?)\*\*/g;
@@ -455,7 +463,7 @@ export default function ChatbotGamifiedQuiz({
 
   try {
     const payload = {
-      parent_email: parentEmail,
+      ...(guest ? { contact: guestContact } : { parent_email: parentEmail }),
       question_index: Number(currentQuestionIndex),
       selected_option: studentAnswer,
     };
@@ -463,7 +471,7 @@ export default function ChatbotGamifiedQuiz({
     console.log("Submitting payload:", payload);
 
     const submitEndpoint =
-      `${server}/parent/submit-quiz-answer`;
+      `${quizApi}/submit-quiz-answer`;
 
     console.log(
       "[GAMIFIED DEBUG] Submitting quiz answer"
