@@ -134,6 +134,8 @@
 .tr-score small { color: #5f5878; font-size: 22px; }
 .training .tr-result h2 { font-size: 30px; }
 .training .tr-result p { margin: 0 auto 22px; }
+.tr-ways { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 18px; }
+.training .tr-left { margin-top: 28px; }
 .tr-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 18px; }
 .training .tr-actions .tr-link { margin: 0; padding: 8px 12px; }
 @keyframes tr-rise { from { opacity: 0; transform: translateY(8px); } }

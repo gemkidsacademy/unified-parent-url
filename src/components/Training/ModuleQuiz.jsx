@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import LessonSteps from "./LessonSteps";
+import ModuleRow from "./ModuleRow";
 import { postJson } from "./trainingApi";
 import { shuffled } from "./trainingText";
 
-// The quiz of one module, one question at a time. next is the module to do after this one.
-export default function ModuleQuiz({ module, next, onGuide, onClose, onPassed, onUpdated, onOpen }) {
+// The quiz of one module, one question at a time. modules are all the modules of this teacher.
+export default function ModuleQuiz({ module, modules, onGuide, onClose, onPassed, onUpdated, onOpen }) {
     const [questions] = useState(() => module.quiz.map((item) => ({ ...item, options: shuffled(item.options) })));
     const [number, setNumber] = useState(0);
     const [answers, setAnswers] = useState([]);
@@ -69,9 +70,14 @@ export default function ModuleQuiz({ module, next, onGuide, onClose, onPassed, o
     };
 
     if (result) {
+        // The list may still be on its way from the server when this module has just been passed.
+        const left = modules.filter((item) => !item.done && !(result.passed && item.id === module.id));
+        const next = left.find((item) => item.id !== module.id);
+        const done = modules.length - left.length;
         const share = (result.correct / result.questions) * 100;
         return (
             <div className="tr-lesson" ref={top}>
+                <button type="button" className="tr-link" onClick={onClose}>← Your training</button>
                 <LessonSteps now={result.passed ? 3 : 1} />
                 <div className={`tr-result ${result.passed ? "tr-good" : "tr-again"}`}>
                     <div className="tr-score" style={{ "--share": `${share}%` }} aria-hidden="true">
@@ -89,17 +95,26 @@ export default function ModuleQuiz({ module, next, onGuide, onClose, onPassed, o
                         {result.passed && next && (
                             <button type="button" className="card-btn" onClick={() => onOpen(next.id)}>Next: {next.title}</button>
                         )}
-                        {result.passed && (
-                            <button type="button" className={next ? "tr-link" : "card-btn"} onClick={onClose}>Back to your training</button>
-                        )}
+                        <button type="button" className={result.passed && !next ? "card-btn" : "tr-link"} onClick={onClose}>
+                            Back to your training
+                        </button>
                     </div>
                 </div>
+                <section className="tr-left" aria-labelledby="tr-left">
+                    <h3 id="tr-left">{done} of {modules.length} modules done</h3>
+                    <progress value={done} max={modules.length} aria-label="Modules done" />
+                    {left.length > 0 && <p>Still to do:</p>}
+                    {left.map((item) => <ModuleRow module={item} key={item.id} onOpen={onOpen} />)}
+                </section>
             </div>
         );
     }
     return (
         <div className="tr-lesson" ref={top}>
-            <button type="button" className="tr-link" onClick={onGuide}>← Back to the guide</button>
+            <div className="tr-ways">
+                <button type="button" className="tr-link" onClick={onClose}>← Your training</button>
+                <button type="button" className="tr-link" onClick={onGuide}>Back to the guide</button>
+            </div>
             <LessonSteps now={1} />
             <div className="tr-quiz">
                 <div className="tr-bars" aria-hidden="true">

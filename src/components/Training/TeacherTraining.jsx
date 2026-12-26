@@ -3,6 +3,7 @@ import "./Training.css";
 import GuidePart from "./GuidePart";
 import LessonSteps from "./LessonSteps";
 import ModuleQuiz from "./ModuleQuiz";
+import ModuleRow from "./ModuleRow";
 import { getJson, postJson } from "./trainingApi";
 import { plural, showDate, toDo } from "./trainingText";
 
@@ -93,8 +94,7 @@ export default function TeacherTraining({ training, onChange }) {
         return (
             <div className="training" ref={top}>
                 <ModuleQuiz module={module} onGuide={() => setPage("guide")} onClose={() => setPage("home")}
-                    onPassed={refresh} onUpdated={() => open(module.id)}
-                    next={modules.find((item) => !item.done && item.id !== module.id)} onOpen={open} />
+                    onPassed={refresh} onUpdated={() => open(module.id)} modules={modules} onOpen={open} />
             </div>
         );
     }
@@ -169,13 +169,7 @@ export default function TeacherTraining({ training, onChange }) {
                 <section key={section} aria-label={title}>
                     <h3>{title}</h3>
                     {modules.filter((item) => item.section === section).map((item) => (
-                        <button type="button" className="tr-module" key={item.id} onClick={() => open(item.id)}>
-                            <span className={item.done ? "tr-dot tr-yes" : "tr-dot"} aria-hidden="true">{item.done ? "✓" : ""}</span>
-                            <span className="tr-about"><strong>{item.title}</strong>{item.summary}</span>
-                            <span className={item.done ? "tr-tag tr-yes" : "tr-tag"}>
-                                {item.done ? `Passed ${item.score}%` : `${item.minutes} min`}
-                            </span>
-                        </button>
+                        <ModuleRow module={item} key={item.id} onOpen={open} />
                     ))}
                 </section>
             ))}
