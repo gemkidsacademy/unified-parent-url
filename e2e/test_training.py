@@ -13,8 +13,17 @@ SCREENSHOTS = os.getenv("SCREENSHOTS")
 
 
 def picture(page, name):
-    if SCREENSHOTS:
-        page.screenshot(path=str(Path(SCREENSHOTS) / f"{name}.png"), full_page=True)
+    if not SCREENSHOTS:
+        return
+    # The page scrolls inside the window, so the window is made as tall as the page.
+    size = page.viewport_size
+    tall = page.evaluate("""() => {
+        const main = document.querySelector("main");
+        return Math.ceil(Math.max(innerHeight + main.scrollHeight - main.clientHeight, document.body.scrollHeight));
+    }""")
+    page.set_viewport_size({"width": size["width"], "height": tall})
+    page.screenshot(path=str(Path(SCREENSHOTS) / f"{name}.png"), animations="disabled")
+    page.set_viewport_size(size)
 
 
 @pytest.fixture
@@ -58,13 +67,15 @@ def answer_quiz(main, page, module, wrong=0):
         answer = question["wrong"][0] if number < wrong else question["right"]
         page.get_by_role("button", name=answer, exact=True).click()
         expect(page.get_by_text(question["why"])).to_be_visible()
-        if number == 0 and wrong:
+        if number == 1 and wrong:
             picture(page, "quiz")
         page.get_by_role("button", name="Next question" if number + 1 < len(questions) else "See your result").click()
 
 
 def fits(page):
-    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "the page is wider than the screen"
+    wide = page.evaluate("""() => [...document.querySelectorAll("html, body, .training, .tr-lesson *")]
+        .filter((part) => part.scrollWidth > part.clientWidth + 1 && part.clientWidth).map((part) => part.className || part.tagName)""")
+    assert not wide, f"wider than the screen: {wide}"
 
 
 def test_a_teacher_goes_from_first_module_to_ready(log_in, main):
@@ -99,6 +110,7 @@ def test_a_teacher_goes_from_first_module_to_ready(log_in, main):
     page.get_by_role("button", name="Start the quiz").click()
     answer_quiz(main, page, "about", wrong=2)
     expect(page.get_by_role("heading", name="Not quite yet")).to_be_visible()
+    picture(page, "not-yet")
     page.get_by_role("button", name="Read the guide").click()
     page.get_by_role("button", name="← Your training").click()
     expect(page.get_by_role("heading", name="0 of 9 modules done")).to_be_visible()
@@ -108,11 +120,15 @@ def test_a_teacher_goes_from_first_module_to_ready(log_in, main):
         following = page.get_by_role("button", name="Continue:")
         module = titles[following.inner_text().removeprefix("Continue: ")]
         following.click()
-        if module == "course-sel":
-            picture(page, "guide")
+        if module in ("course-sel", "safety-nsw", "parents"):
+            expect(page.get_by_role("button", name="Start the quiz")).to_be_visible()
+            picture(page, f"guide-{module}")
         page.get_by_role("button", name="Start the quiz").click()
         answer_quiz(main, page, module)
         expect(page.get_by_role("heading", name="You passed")).to_be_visible()
+        expect(page.get_by_role("button", name="Next: ")).to_have_count(1 if done < 9 else 0)
+        if done == 1:
+            picture(page, "passed")
         page.get_by_role("button", name="Back to your training").click()
         expect(page.get_by_role("heading", name=f"{done} of 9 modules done")).to_be_visible()
 
@@ -128,6 +144,64 @@ def test_a_teacher_goes_from_first_module_to_ready(log_in, main):
     admin.reload()
     admin.get_by_role("button", name="Teacher Training").click()
     expect(admin.get_by_text("Ready to teach")).to_be_visible()
+
+
+def bottom_can_be_seen(page, last):
+    """Scrolls to the very end, as a person would, and checks nothing is cut off."""
+    expect(last).to_be_visible()
+    page.evaluate("""() => {
+        for (const part of [document.querySelector("main"), document.body, document.documentElement]) {
+            part.scrollTop = part.scrollHeight;
+        }
+    }""")
+    expect(last).to_be_in_viewport(ratio=1)
+
+
+@pytest.mark.parametrize("size", [(1366, 640), (1280, 500), (375, 700)])
+def test_the_bottom_of_the_page_is_not_cut_off(log_in, size):
+    open_training(log_in)
+    page = log_in("teacher")
+    page.set_viewport_size({"width": size[0], "height": size[1]})
+    page.get_by_role("button", name="Training (8 to do)").click()
+    bottom_can_be_seen(page, page.get_by_role("button", name="Teacher agreement"))
+    page.get_by_role("button", name="About Gem Kids Academy").last.click()
+    # The guide starts at its top, wherever the list was scrolled to.
+    expect(page.get_by_role("heading", name="About Gem Kids Academy")).to_be_in_viewport()
+    start = page.get_by_role("button", name="Start the quiz")
+    bottom_can_be_seen(page, start)
+    start.click()
+    expect(page.get_by_role("heading", level=2)).to_be_in_viewport()
+    bottom_can_be_seen(page, page.locator(".tr-option").last)
+    page.locator(".tr-option").first.click()
+    following = page.get_by_role("button", name="Next question")
+    expect(following).to_be_focused()
+    expect(following).to_be_in_viewport(ratio=1)
+    picture(page, f"answered-{size[0]}")
+
+
+def test_answers_do_not_flash_while_one_is_checked(log_in, main):
+    open_training(log_in)
+    page = log_in("teacher")
+    page.get_by_role("button", name="Training (8 to do)").click()
+    page.get_by_role("button", name="Continue: About").click()
+    page.get_by_role("button", name="Start the quiz").click()
+    waiting = []
+    page.route("**/answer", waiting.append)
+    options = page.locator(".tr-option")
+    question = main.training.MODULES["about"]["quiz"][0]
+    right = page.get_by_role("button", name=question["right"], exact=True)
+    other = page.get_by_role("button", name=question["wrong"][0], exact=True)
+    expect(options.first).to_be_visible()
+    page.mouse.move(0, 0)
+    before = other.evaluate("e => getComputedStyle(e).backgroundColor")
+    right.click()
+    expect(right).to_have_class("tr-option tr-picked")
+    assert other.evaluate("e => getComputedStyle(e).backgroundColor") == before
+    other.click(force=True)  # A second tap changes nothing.
+    assert len(waiting) == 1
+    waiting[0].continue_()
+    expect(right).to_have_class("tr-option tr-right")
+    assert len(waiting) == 1
 
 
 def test_the_set_up_pop_up_closes_without_saving(log_in):

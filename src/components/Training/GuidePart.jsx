@@ -2,11 +2,11 @@
 export default function GuidePart({ part }) {
     const { heading, kind, rows } = part;
     return (
-        <section>
+        <section className="tr-part">
             {heading && <h3>{heading}</h3>}
             {kind === "text" && rows.map(([text], n) => <p key={n}>{text}</p>)}
-            {kind === "list" && <ul>{rows.map(([text], n) => <li key={n}>{text}</li>)}</ul>}
-            {kind === "steps" && <ol>{rows.map(([text], n) => <li key={n}>{text}</li>)}</ol>}
+            {kind === "list" && <ul className="tr-points">{rows.map(([text], n) => <li key={n}>{text}</li>)}</ul>}
+            {kind === "steps" && <ol className="tr-path">{rows.map(([text], n) => <li key={n}>{text}</li>)}</ol>}
             {kind === "table" && (
                 <table className="tr-table">
                     <thead><tr>{rows[0].map((cell, n) => <th scope="col" key={n}>{cell}</th>)}</tr></thead>
