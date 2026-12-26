@@ -77,7 +77,7 @@ def test_a_teacher_goes_from_first_module_to_ready(log_in, main):
     admin = log_in("admin")
     admin.get_by_role("button", name="Teacher Training").click()
     admin.get_by_role("button", name="Set up Tom Teacher").click()
-    setup = admin.get_by_role("form", name="Set up Tom Teacher")
+    setup = admin.get_by_role("dialog", name="Set up Tom Teacher")
     expect(setup.get_by_label("Selective High School")).to_be_checked()
     expect(setup.get_by_label("Selective Entry")).to_have_count(0)
     setup.get_by_label("Number").fill("WWC123")
@@ -128,6 +128,39 @@ def test_a_teacher_goes_from_first_module_to_ready(log_in, main):
     admin.reload()
     admin.get_by_role("button", name="Teacher Training").click()
     expect(admin.get_by_text("Ready to teach")).to_be_visible()
+
+
+def test_the_set_up_pop_up_closes_without_saving(log_in):
+    page = log_in("admin")
+    page.get_by_role("button", name="Teacher Training").click()
+    opener = page.get_by_role("button", name="Set up Tom Teacher")
+    pop_up = page.get_by_role("dialog", name="Set up Tom Teacher")
+    for close in (lambda: page.keyboard.press("Escape"),
+                  lambda: pop_up.get_by_role("button", name="Close").click(),
+                  lambda: pop_up.get_by_role("button", name="Cancel").click()):
+        opener.click()
+        expect(pop_up).to_be_visible()
+        expect(pop_up.get_by_label("Relief teacher only")).not_to_be_checked()
+        pop_up.get_by_label("Relief teacher only").check()
+        close()
+        expect(pop_up).to_have_count(0)
+        expect(opener).to_be_focused()
+
+
+def test_one_teacher_tries_training_before_it_opens(log_in, main):
+    if not hasattr(main.training.TrainingTeacher, "early"):
+        pytest.skip("this backend can't show training to one teacher yet")
+    admin = log_in("admin")
+    admin.get_by_role("button", name="Teacher Training").click()
+    admin.get_by_role("button", name="Set up Tom Teacher").click()
+    pop_up = admin.get_by_role("dialog", name="Set up Tom Teacher")
+    pop_up.get_by_label("Show this teacher the Training tab now").check()
+    picture(admin, "popup")
+    pop_up.get_by_role("button", name="Save").click()
+    expect(pop_up).to_have_count(0)
+    page = log_in("teacher")
+    page.get_by_role("button", name="Training (9 to do)").click()
+    expect(page.get_by_role("heading", name="Your training")).to_be_visible()
 
 
 def test_training_fits_on_a_phone(log_in):

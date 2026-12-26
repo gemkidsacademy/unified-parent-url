@@ -1,12 +1,36 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import "./Training.css";
 import TeacherTable from "./TeacherTable";
 import { getJson, putJson } from "./trainingApi";
 import { notices } from "./trainingText";
 
+// A pop-up over the page. Escape and the close button close it, and the
+// browser keeps the keyboard inside and returns to the button that opened it.
+function PopUp({ label, onClose, children }) {
+    const dialog = useRef(null);
+    // A layout effect, so that it closes before React takes it off the page.
+    useLayoutEffect(() => {
+        const element = dialog.current;
+        element.showModal();
+        return () => element.close();
+    }, []);
+    return (
+        <dialog ref={dialog} className="tr-popup" aria-label={label} onCancel={(event) => {
+            // Escape in a date picker also sends this, from inside.
+            if (event.target !== dialog.current) return;
+            event.preventDefault();
+            onClose();
+        }}>
+            <button type="button" className="tr-close" aria-label="Close" onClick={onClose}>×</button>
+            {children}
+        </dialog>
+    );
+}
+
 function SetUpTeacher({ centre, teacher, onSaved, onClose }) {
     const [courses, setCourses] = useState(teacher.courses ?? teacher.suggested);
     const [relief, setRelief] = useState(teacher.relief_only);
+    const [early, setEarly] = useState(teacher.early);
     const [type, setType] = useState(teacher.check.type || centre.checks[0]);
     const [number, setNumber] = useState(teacher.check.number || "");
     const [expiry, setExpiry] = useState(teacher.check.expiry || "");
@@ -19,7 +43,7 @@ function SetUpTeacher({ centre, teacher, onSaved, onClose }) {
         setError("");
         try {
             onSaved(await putJson(`/training/teachers/${teacher.id}`, {
-                courses, relief_only: relief, check_type: type, check_number: number, check_expiry: expiry || null,
+                courses, relief_only: relief, early, check_type: type, check_number: number, check_expiry: expiry || null,
             }));
         } catch (e) {
             setError(e.message);
@@ -27,8 +51,8 @@ function SetUpTeacher({ centre, teacher, onSaved, onClose }) {
         }
     };
     return (
-        <form className="tr-card" onSubmit={save} aria-label={`Set up ${teacher.name}`}>
-            <h3>{teacher.name}</h3>
+        <form onSubmit={save}>
+            <h2>{teacher.name}</h2>
             <fieldset>
                 <legend>Courses they teach</legend>
                 {teacher.courses === null && teacher.suggested.length > 0 && (
@@ -68,6 +92,12 @@ function SetUpTeacher({ centre, teacher, onSaved, onClose }) {
                     </label>
                 </div>
             </fieldset>
+            {!centre.open && (
+                <label className="tr-check">
+                    <input type="checkbox" checked={early} onChange={(e) => setEarly(e.target.checked)} />
+                    Show this teacher the Training tab now, before it opens to everyone
+                </label>
+            )}
             {error && <p role="alert" className="tr-error">{error}</p>}
             <button type="submit" className="card-btn" disabled={busy}>Save</button>
             <button type="button" className="tr-link" onClick={onClose}>Cancel</button>
@@ -95,7 +125,8 @@ export default function CentreTraining({ centerCode }) {
             {!centre && !error && <p role="status">Loading…</p>}
             {centre && !centre.open && (
                 <p className="tr-note">
-                    Teachers can&apos;t see their training until head office opens it. You can already set up courses and checks.
+                    Teachers can&apos;t see their training until head office opens it. You can already set up courses and checks,
+                    and let one teacher try it early under &quot;Set up&quot;.
                 </p>
             )}
             {centre && !centre.has_safety && (
@@ -109,8 +140,10 @@ export default function CentreTraining({ centerCode }) {
             )}
             {centre && <TeacherTable teachers={centre.teachers} onChoose={setChosen} />}
             {teacher && (
-                <SetUpTeacher key={teacher.id} centre={centre} teacher={teacher} onClose={() => setChosen(null)}
-                    onSaved={(data) => { setCentre(data); setChosen(null); }} />
+                <PopUp label={`Set up ${teacher.name}`} key={teacher.id} onClose={() => setChosen(null)}>
+                    <SetUpTeacher centre={centre} teacher={teacher} onClose={() => setChosen(null)}
+                        onSaved={(data) => { setCentre(data); setChosen(null); }} />
+                </PopUp>
             )}
         </div>
     );
