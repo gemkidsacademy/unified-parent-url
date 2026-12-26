@@ -449,7 +449,13 @@
 
   .admin-interview-header-inner {
     min-height: 110px;
+    flex-wrap: wrap;
+    padding: 12px 0;
     gap: 14px;
+  }
+
+  .admin-logout-button {
+    width: auto;
   }
 
   .admin-interview-brand {
@@ -1268,6 +1274,7 @@
 
   .admin-tab {
     flex: 0 0 auto;
+    width: auto;
     padding: 12px 14px;
     font-size: 13px;
   }
@@ -1495,16 +1502,38 @@
     grid-template-columns: 1fr;
   }
 }
+/* The header and tabs stay in place and the page below them scrolls. */
 .admin-interview-page {
+  display: flex;
+  flex-direction: column;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
 }
 
-.admin-interview-main {
-  height: calc(100vh - 125px);
+.admin-interview-page > * {
+  flex: none;
+}
+
+.admin-interview-page > .admin-interview-main {
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
   box-sizing: border-box;
+}
+
+/* Small screens have no room for that, so everything scrolls together. */
+@media (max-width: 760px), (max-height: 560px) {
+  .admin-interview-page {
+    height: auto;
+    overflow: visible;
+  }
+
+  .admin-interview-page > .admin-interview-main {
+    flex: none;
+    overflow: visible;
+  }
 }
 .admin-interview-header-inner {
   display: flex;
